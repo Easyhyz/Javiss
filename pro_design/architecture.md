@@ -1,548 +1,600 @@
-# 贾维·思（Javis）总体架构建议
+# 贾维·思（Javis）架构方案 v2
 
-> 版本 v1 · 面向 `pro_design/proposal.md` 的四项需求
-> 本文给出的是一条**推荐基线**（不是选项菜单），末尾列出需要你们拍板的 5 个决策点。
+> 依据：`pro_design/proposal.md`（含 2026-12 更新）+ `pro_design/problem.md`
+> v1 已作废。v2 的唯一变化动因是需求文档新增的**数据要求**那一节——它不是一个技术约束，是一次**产品定位的重新划线**。
 
 ---
 
-## 0. 一页纸结论（TL;DR）
+## 0. 先看这次改了什么，为什么架构要跟着改
 
-| 维度 | 推荐方案 | 理由一句话 |
+| 变化 | v1 的假设 | v2 必须改成 |
 |---|---|---|
-| 形态 | **微信小程序优先**，App 后置 | 校园场景 90% 的触达在微信，App 是成本项不是收益项 |
-| 前端 | **Taro 3 + React + TypeScript + TDesign** | 一套代码出小程序 / H5 / RN，且与后端共享类型 |
-| 后端 | **NestJS + Prisma + PostgreSQL + Redis** | 全栈 TS 单一心智模型，模块化单体足够撑住这个体量 |
-| 采集 | **独立 worker 进程**（Playwright + cheerio）+ 适配器模式 | 数据源是脏活，必须隔离，且必须可替换 |
-| 图谱 | **PostgreSQL 邻接表 + 递归 CTE**，不上 Neo4j | 单专业 < 300 节点，图数据库是过度设计 |
-| 渲染 | H5（G6 / Cytoscape）+ `web-view` 内嵌，小程序原生画布兜底 | 小程序 canvas 做力导向图是自找麻烦 |
-| 部署 | **单机 Docker Compose**（2C4G 轻量云）+ Caddy | 学生团队运维预算 ≈ 0 |
-| 架构风格 | **模块化单体 + 独立采集 worker** | 不要微服务，2 个人维护不起 |
+| 需求 1 去掉 `/app` | 讨论 Taro 多端 / RN 出 App | **纯微信小程序**，技术栈直接收敛，不需要跨端框架 |
+| 新增「数据要求」三条 | 设计了整套"代用户登录教务"的方案 | **核心方案要反过来**：不登录、不抓非公开数据、不碰真实凭证 |
+| 新增「模块化」分类 | 按"数据源"划分模块 | 改成**按"信息域 + 数据权限"划分**，因为权限才是这次的分类依据 |
+| 新增需求 5「关键词检索通知」 | 无 | 需要**全文检索 + 中文分词**，这是一项独立的基础设施需求 |
+| 新增 `problem.md`：权限不同 | 无 | **公告/通知分公开与校内两级**，同一条信息对不同用户可见性不同 |
 
-一句话：**一个 TS 全栈 monorepo，后端按"领域 + 数据源适配器"切模块，采集与推送拆成独立进程，图谱先做成"可用的静态图"再谈交互。**
+**一句话：v1 是"怎么把学校系统的数据偷出来"，v2 必须是"怎么把公开数据做成好用的产品"。**
+
+这不是妥协，反而让架构变简单了——但那三条数据要求必须被**结构性保证**（写进代码边界），而不是靠"我们注意点"。下面每一节都会对应到具体机制。
 
 ---
 
-## 1. 先认清主要矛盾：这不是一个"后端 CRUD 项目"
+## 1. 重新解读需求，划出数据权限边界
 
-四项需求里，第 2 项（课表/考试/通知/二课）和第 4 项（培养计划图谱）**都不是写代码难，而是数据从哪来**。
+### 1.1 五个信息域的权限分级
 
-```
-需求 1  小程序/App        → 纯工程问题，可控
-需求 2  个人信息聚合      → ★ 数据获取问题，不可控，项目成败在此
-需求 3  zstu.wiki 接入    → 纯集成问题，可控
-需求 4  培养计划图谱      → 数据建模 + 渲染问题，可控
-```
+`problem.md` 点出的核心矛盾是「校内公告与官网通知获取权限不同」。把它展开成完整的权限矩阵：
 
-所以架构的第一优先级不是"选什么框架"，而是**把"数据源"抽象成可替换、可降级、可合规审计的一层**。所有后续设计都围绕这一点展开。
-
-### 1.1 数据源风险矩阵
-
-| 数据源 | 获取难度 | 稳定性 | 合规风险 | 建议策略 |
+| 信息域 | 数据性质 | 权限级别 | 获取方式 | 编写进 `/data` 的路径 |
 |---|---|---|---|---|
-| 课程表 / 考试安排 | 高（需登录教务） | 低（改版即挂） | **高**（涉及账号密码） | 授权代理登录 + Cookie 托管，强隔离 |
-| 成绩 | 高（同上） | 低 | **高** | 同上，且只读、不明文落盘 |
-| 学校通知/公告 | 中（多为公开页面） | 中 | 低 | 定时抓取公开页 + 缓存 |
-| 二课 / 竞赛 / 体测 | 中高（分散在多个平台） | 低 | 中 | 逐平台适配器，人工兜底录入 |
-| 天气 | 低（商业 API） | 高 | 无 | 和风/心知天气，直接买 |
-| 培养计划 | 中（PDF / 表格） | 高（低频变更） | 低 | **一次性人工结构化 + LLM 辅助解析**，存库 |
-| zstu.wiki | 低（外链） | 中 | 低 | 外链跳转，不做镜像爬取 |
+| 天气预报 | 公开商业 API | **P0 公开** | 直接调 API | `data/weather` |
+| 官网通知 / 公告 | 公开发布 | **P0 公开** | 抓公开页面 / RSS | `data/notice/public` |
+| 二课 / 竞赛 / 体测 / 考证 | 公开通知 + 个人进度 | **P1 混合** | 公开部分抓取；个人部分**演示数据** | `data/activity` |
+| 每日课程 / 考试信息 | **个人学籍数据** | **P2 私密** | **模拟数据**（硬性要求） | `data/mock/schedule` |
+| 培养计划 + 成绩 | **个人学籍数据** | **P2 私密** | 培养计划用**公开的教育部/学校专业方案**；成绩用**模拟数据** | `data/plan` + `data/mock/grade` |
+| zstu.wiki 课程学习 | 第三方公开站点 | **P0 公开** | 外链跳转 | `data/course-wiki` |
 
-> 关键判断：**培养计划和 zstu.wiki 是"静态资产"，做好一次能用四年；课表和通知是"动态管道"，必须持续维护。** 架构上要把这两类彻底分开——静态资产进数据库+CDN，动态管道进 worker+缓存。
+**P2 的处理是这次架构的分水岭：**
 
-### 1.2 三种数据获取路径（都必须设计，按顺序启用）
+> 需求写明"涉及身份认证、财务、人事、学籍……演示使用模拟数据；不得收集或公开真实账号、口令及个人敏感信息"。
+
+所以：**架构里不存在"凭证保险箱"这个组件了。** 取而代之的是一个**显式的 Mock 数据提供者**，它实现与真实适配器完全相同的接口。这样：
+
+1. 演示效果不损失（课表、成绩、图谱颜色全都能展示）；
+2. 合规风险归零（没有登录、没有 Cookie、没有密码）；
+3. 未来若学校授权开放数据接口，**只需替换 provider 实现**，业务代码零改动。
+
+这就是 v2 最重要的设计：**用接口一致性把"合规"和"可扩展"同时解决。**
+
+### 1.2 需求与架构的对应关系
 
 ```
-Path A  官方合作 API        ← 最理想，需信息中心授权，主动去谈
-Path B  用户授权代理登录     ← 主力方案，用户授意下代其抓取
-Path C  手动导入 / OCR      ← 兜底，永远保留（截图识别、ics 导入、手工填）
+需求2 个人信息聚合  →  今日视图 BFF（多源归一）+ 权限分级 + Mock provider
+需求3 zstu.wiki    →  轻量集成（外链 + 元数据索引），不做镜像爬取
+需求4 培养计划图谱  →  静态资产库 + 分层 DAG + 成绩着色（成绩来自 Mock）
+需求5 关键词检索    →  PostgreSQL 全文检索 + pg_trgm / 或 Meilisearch
+新增 模块化分类     →  按信息域分包，每个域独立开关
 ```
-
-**架构要求：上层业务代码不得感知用的是哪条路径。** 这是适配器模式存在的全部意义。
 
 ---
 
-## 2. 架构原则
+## 2. 架构原则（v2 版）
 
-1. **数据源即插件**：每个源 = 一个 `Adapter`，实现统一接口，可独立启停、独立限流、独立降级。
-2. **静态与动态分离**：培养计划、课程元数据 → 关系库 + CDN；课表、成绩、通知 → 缓存 + 定时刷新。
-3. **凭证零信任**：教务密码不落明文、不进日志、不进备份；能不用密码就不用（优先 Cookie）。
-4. **降级优先于报错**：教务挂了，用户看到的是"上次同步于 3 小时前"，不是白屏。
-5. **模块化单体，不为未来买单**：先一个进程部署，边界用 Nest 模块划清；worker 单独拆是因为它需要不同的伸缩/超时/重试语义。
-6. **一切可观测**：每个适配器有健康度指标（成功率、延迟、连续失败数），后台可见。
+1. **公开优先**：能只用公开数据实现的功能，绝不设计成需要授权。默认路径永远是公开数据。
+2. **权限即代码**：`P0/P1/P2` 标注在领域对象上，由**统一的数据访问层**强制过滤，而不是每个接口自己记得判断。
+3. **Mock 是一等公民**：`P2` 数据由 `MockProvider` 提供，与真实 Provider 同接口、同 Schema、同错误语义。演示与真实用同一套代码路径。
+4. **信息域即模块**：按 proposal 的模块化分类（生活出行 / 校内活动 / 重要活动 / 官网通知）切分，与产品结构 1:1 对应。
+5. **静态与动态分离**：培养计划、课程元数据是静态资产（一次做好用四年）；通知、天气是动态管道（持续刷新）。
+6. **合规可审计**：所有数据访问都经过 `data/` 目录，一眼能看出每个字段从哪来、权限几级。
 
 ---
 
-## 3. 系统全景
+## 3. 系统全景（v2）
 
 ```mermaid
 flowchart TB
-  subgraph Client["客户端"]
-    MP["微信小程序<br/>Taro + React"]
-    H5["H5 / 图谱页<br/>web-view 内嵌"]
-    ADM["管理后台<br/>（内部）"]
+  subgraph Client["微信小程序（唯一端）"]
+    PG1["首页 · 今日聚合"]
+    PG2["公告 / 通知 · 检索"]
+    PG3["重要活动 · 截止倒计时"]
+    PG4["知识图谱 · web-view H5"]
+    PG5["我的 · 演示身份"]
   end
 
   subgraph Edge["接入层"]
-    NG["Caddy / Nginx<br/>TLS · 限流"]
+    CADDY["Caddy · TLS · 限流"]
   end
 
-  subgraph Core["应用层（模块化单体）"]
-    AUTH["Auth 模块<br/>微信登录 · JWT"]
-    SCH["Schedule 模块<br/>课表/考试"]
-    NOTI["Notice 模块<br/>通知/公告"]
-    ACT["Activity 模块<br/>二课/竞赛/体测"]
-    PLAN["Plan 模块<br/>培养计划/图谱"]
-    PUSH["Notify 模块<br/>订阅消息"]
-    VAULT["Credential Vault<br/>凭证保险箱"]
+  subgraph API["应用层 · NestJS 模块化单体"]
+    BFF["Today BFF<br/>多源聚合 + 降级"]
+    NOTI["Notice 模块<br/>列表 · 详情 · 检索"]
+    ACT["Activity 模块<br/>二课/竞赛/体测/考证"]
+    PLAN["Plan 模块<br/>培养计划 · 图谱"]
+    WIKI["Wiki 模块<br/>zstu.wiki 索引"]
+    GUARD["DataAccessGuard<br/>★ 权限强制层"]
   end
 
-  subgraph Worker["采集进程（独立）"]
-    ORCH["调度编排<br/>BullMQ"]
-    A1["Adapter: 正方教务"]
-    A2["Adapter: 通知公告"]
-    A3["Adapter: 二课平台"]
-    A4["Adapter: 天气 API"]
-    A5["Adapter: zstu.wiki"]
+  subgraph Providers["数据提供层（统一接口）"]
+    direction TB
+    PPUB["PublicProvider<br/>官网/公告/竞赛"]
+    PWEATHER["WeatherProvider<br/>和风天气"]
+    PMOCK["MockProvider<br/>★ 课表/考试/成绩"]
+    PPLAN["PlanProvider<br/>培养方案·静态"]
+  end
+
+  subgraph Worker["采集进程（仅公开数据）"]
+    ORCH["调度 · BullMQ"]
+    A1["Adapter: 官网通知"]
+    A2["Adapter: 校内公告<br/>（公开栏目）"]
+    A3["Adapter: 竞赛/活动"]
+    A4["Adapter: 天气"]
+    A5["Adapter: wiki 索引"]
   end
 
   subgraph Infra["基础设施"]
-    PG[("PostgreSQL<br/>主数据 + 图谱")]
-    RD[("Redis<br/>缓存 · 队列 · 会话")]
-    OSS[("对象存储<br/>PDF / 头像")]
-    SEC["KMS / 信封加密"]
+    PG[("PostgreSQL<br/>主数据 + 图谱 + FTS")]
+    RD[("Redis<br/>缓存 · 队列")]
+    OSS[("对象存储<br/>培养方案 PDF")]
   end
 
-  MP --> NG
-  H5 --> NG
-  ADM --> NG
-  NG --> AUTH & SCH & NOTI & ACT & PLAN & PUSH
-  AUTH --> VAULT
-  SCH & NOTI & ACT & PLAN --> PG
-  SCH & NOTI & ACT --> RD
-  VAULT --> SEC
-  SEC --> PG
+  PG1 & PG2 & PG3 & PG4 & PG5 --> CADDY
+  CADDY --> BFF & NOTI & ACT & PLAN & WIKI
+  BFF & NOTI & ACT & PLAN & WIKI --> GUARD
+  GUARD --> PPUB & PWEATHER & PMOCK & PPLAN
+  PPUB & PWEATHER & PMOCK & PPLAN --> PG & RD
   PLAN --> OSS
-  Worker --> ORCH
   ORCH --> A1 & A2 & A3 & A4 & A5
-  A1 -.读凭证.-> VAULT
   A1 & A2 & A3 & A4 & A5 --> PG
-  A1 & A2 & A3 & A4 & A5 --> RD
-  ORCH --> PUSH
+  ORCH -.仅公开数据.-> A1
+
+  style PMOCK fill:#FEF3C7,stroke:#D97706,stroke-width:2px
+  style GUARD fill:#DBEAFE,stroke:#2563EB,stroke-width:2px
 ```
+
+> 对比 v1：`Credential Vault` / `KMS` / 用户凭证表 **全部消失**；新增 `DataAccessGuard`（权限强制）和 `MockProvider`（P2 数据）。
 
 ---
 
-## 4. 技术选型与理由
+## 4. 技术选型（v2，因去掉 App 而大幅收敛）
 
-### 4.1 前端：Taro 3 + React + TypeScript
+### 4.1 前端：微信原生小程序 + TDesign
 
-| 选项 | 优点 | 缺点 | 结论 |
-|---|---|---|---|
-| 微信原生 + TDesign WeApp | 性能最好、坑最少、审核最顺 | 出不了 App/H5，图谱要重写 | App 是伪需求时选它 |
-| **Taro 3 + React** | 多端一套代码，**与后端共享 TS 类型** | 构建链复杂，canvas 组件差异大 | ✅ **推荐** |
-| uni-app + Vue3 | 生态成熟、国内资料多 | 团队若写 React 则心累 | 备选（团队 Vue 强则换） |
+| 选项 | 结论 |
+|---|---|
+| **微信原生 + TypeScript + TDesign WeApp** | ✅ **推荐**。只有小程序一个端，跨端框架是纯负担 |
+| Taro / uni-app | ❌ 不必要。多端能力用不上，反而引入构建复杂度和 canvas 兼容坑 |
+| 原生 + Skyline 渲染引擎 | 可选，长列表/图谱兜底页性能更好，但兼容性需验证 |
 
-**推荐理由的关键不是"多端"，而是类型共享**：`packages/shared` 里的 `ScheduleItem`、`CourseNode` 前后端同一份定义，图谱这种复杂数据结构最怕前后端对不上。多端能力是顺带收益。
+**为什么这次反过来选原生：** v1 选 Taro 的唯一理由是"共享类型"。原生小程序 + `miniprogram-api-typings` + 从 `packages/shared` 生成 DTO 类型，同样能共享类型，而且省掉一整套构建链。**需求砍掉 App 的那一刻，Taro 的价值就归零了。**
 
-**App 的现实做法**：小程序验证 PMF 后，用 Taro 的 RN 产出或 Capacitor 包 H5，**不重写**。不要第一天就为 App 付出成本。
+- 状态管理：**不引入 Redux/MobX**，用 `behaviors` + 页面级 `data`，小程序场景足够。
+- 请求层：封装 `request` + 拦截器（token 注入、统一错误、loading）。
+- 组件库：TDesign WeApp（够用、维护活跃）。
 
 ### 4.2 后端：NestJS + Prisma + PostgreSQL
 
-- **NestJS**：模块/依赖注入天然适配"适配器注册表"，测试友好，比 Express 裸写更有结构，又没有 Spring 的重。
-- 若你们更熟 Java：**Spring Boot + MyBatis-Plus** 也完全可以，架构图与本文档无关；但会失去 TS 类型共享。
-- **PostgreSQL**：JSONB 存通知原文、递归 CTE 做图谱、`pg_trgm` 做搜索，一库顶三库。
-- **Prisma** 做 ORM，迁移脚本进版本库。
+保持不变，理由同 v1。但**模块划分改为按信息域**：
 
-### 4.3 采集进程：Node + Playwright + cheerio
+```
+apps/api/src/modules/
+├── today/        # BFF 聚合
+├── notice/       # 公告 + 检索
+├── activity/     # 二课/竞赛/体测/考证
+├── plan/         # 培养计划 + 图谱
+├── wiki/         # zstu.wiki 索引
+└── demo/         # 演示身份切换（P2 Mock 的入口）
+```
 
-为什么要独立进程（而不是后端里跑 cron）：
+**如果团队更熟 Java**：Spring Boot 完全可以，架构图一字不改。这是我唯一不强推的地方。
 
-| 理由 | 说明 |
+### 4.3 检索：PostgreSQL 全文检索（起步）→ Meilisearch（若不够）
+
+需求 5「关键词检索通知」是新增项，要给方案：
+
+| 方案 | 适用 | 结论 |
+|---|---|---|
+| `ILIKE '%kw%'` | 数据 < 1000 条 | 最简单，但没法排序、没高亮 |
+| **PG `tsvector` + `zhparser`/`pg_jieba` + `pg_trgm`** | 1 万条以内 | ✅ **推荐起点**。中文分词 + 标题加权 + 高亮，一个库搞定 |
+| Meilisearch | 需要拼音容错、错字容错、即时搜索 | 备选，多一个容器（~100MB 内存） |
+| Elasticsearch | — | ❌ 过度设计 |
+
+**中文分词的现实问题**：PG 默认不支持中文。两条路——
+- 装 `zhparser` 扩展（生产 Docker 镜像里预装，一次性成本）
+- 或退一步：**标题走 `pg_trgm` 模糊匹配 + 正文用 `jieba` 在应用层切词写入 `tsvector` 列**（不需要装扩展，推荐先走这条）
+
+**检索设计要点：**
+- 只索引 `title` / `summary` / `tags`，**不索引全文 HTML**（体积和噪音都太大）。
+- 检索范围**天然受权限过滤**：P2 的个人数据不进检索索引，这由 `DataAccessGuard` 保证。
+- 结果高亮由后端返回 `highlight` 字段，前端渲染，避免小程序端做正则。
+
+### 4.4 明确不做
+
+| 项 | 原因 |
 |---|---|
-| 超时语义不同 | 抓取一次 30s 是常态，不能拖垮 API 的 P99 |
-| 资源形态不同 | 无头浏览器吃内存，需要单独限制/重启 |
-| 发布节奏不同 | 教务一改版就要热修适配器，不应牵动主服务 |
-| 隔离风险 | 被封 IP 的是 worker，主服务不受影响 |
-
-**技术细节**：
-- 登录页有 JS 渲染/滑块 → Playwright（headless Chromium）。
-- 纯表单 POST 可登录 → 直接 `undici` + cheerio，轻量得多。
-- **先做 spike 验证**：能否用 `undici` 走通登录→课表→成绩，走不通再上 Playwright。这是 M0 的头号任务。
-
-### 4.4 明确"不要做"的事
-
-| 诱惑 | 为什么不 |
-|---|---|
-| 微服务 / K8s | 2~5 人团队，运维成本 > 收益，一个 Compose 足矣 |
-| Neo4j | 单专业课程 < 300 节点，Postgres 递归 CTE 毫秒级返回 |
-| GraphQL | 客户端就那几个页面，REST + 类型共享更简单 |
-| 自建推送通道 | 微信订阅消息免费且合规，自建 APNs 是纯负担 |
-| 自研爬虫框架 | 直接写 adapter，抽象一次就够，别造轮子 |
+| 微服务 / K8s | 2 人团队，运维成本 > 收益 |
+| Neo4j | 单专业 < 300 节点，递归 CTE 毫秒级 |
+| 任何形式的教务系统登录 | **数据要求明确禁止** |
+| 用户凭证存储 / KMS | 不登录就不需要，删掉整套复杂度 |
+| 抓取非公开数据 | 同上 |
+| Taro / RN | 只有一个端 |
 
 ---
 
-## 5. 数据源接入层（核心设计）
+## 5. 数据权限层（v2 核心设计）
 
-### 5.1 统一接口
+### 5.1 权限标注在领域模型上
 
 ```ts
-// packages/domain/src/adapter.ts
-export interface SourceAdapter<T> {
-  readonly id: string;                 // 'jwglxt' | 'zstu-notice' | ...
-  readonly tier: 'static' | 'realtime';
-  readonly version: string;            // 适配器版本，改版时用于灰度
+// packages/domain/src/sensitivity.ts
+export type Sensitivity = 'P0_PUBLIC' | 'P1_MIXED' | 'P2_PRIVATE';
 
-  /** 健康检查，不消耗用户配额 */
-  health(): Promise<HealthReport>;
-
-  /** 拉取：输入用户上下文，输出领域对象 */
-  fetch(ctx: FetchContext): Promise<FetchResult<T>>;
-
-  /** 校验：结果是否符合预期结构（防页面改版导致静默错误） */
-  validate(raw: unknown): T;
+export interface Classified<T> {
+  readonly sensitivity: Sensitivity;
+  readonly data: T;
+  readonly source: 'public_api' | 'scraped' | 'static_asset' | 'mock_demo';
 }
 ```
 
-**要点：**
-- `validate` 是灵魂。教务改版时页面仍返回 200，只是字段没了——没有 schema 校验就会"静默产出空课表"，这是最坏的失败模式。
-- 每次 `fetch` 记录 `adapter_version + latency + ok/partial/fail`，进监控。
-- `partial` 状态要支持：抓到 8 门课中的 6 门，应该展示 6 门 + 提示"部分数据缺失"。
+**规则**：任何从 Provider 出来的数据都必须带 `Classified` 包装。**没有包装的数据不能进入 API 返回值**——用 TypeScript 类型 + ESLint 规则强制（返回类型不匹配就编译不过）。
 
-### 5.2 采集调度策略
+### 5.2 DataAccessGuard：唯一的出关口
 
-| 数据 | 刷新频率 | 触发方式 | 备注 |
-|---|---|---|---|
-| 课表 | 每日 1 次（凌晨）+ 学期初加密到 2h | 定时 | 学期初变动频繁 |
-| 考试安排 | 每日 2 次 | 定时 | 考期前 2 周加密 |
-| 成绩 | 每日 1 次 + 出分季每小时 | 定时 | 出分季才提频 |
-| 学校通知 | 每 30 分钟 | 定时 | 量小、可全局共享，**不需要按用户抓** |
-| 二课/竞赛 | 每 6 小时 | 定时 | 分散多平台，逐源配置 |
-| 天气 | 每小时 + 预警即时 | 定时 + 天气 API 推送 | 缓存到城市粒度 |
-| 培养计划 | 学期初人工触发 | 手动 | 静态资产 |
-
-**关键优化：全局共享 vs 按用户抓取**
-- 通知公告、竞赛信息、天气 → **全局抓一次，全用户共享**，成本 O(1)。
-- 课表、成绩、二课进度 → **必须按用户**，成本 O(N)，这是唯一需要控制的地方。
-
-> 用户数到 1000 时的现实估算：若每人每天 1 次教务同步、每次 3 个请求、限速 1 req/2s，总计 3000 请求，需约 100 分钟并发跑完——完全可行，但**必须错峰 + 分片 + 令牌桶**，否则会被教务封。
-
-### 5.3 礼貌抓取与反封禁
-
-```
-- 令牌桶限流：全局 QPS ≤ 2，单用户串行
-- 请求错峰：按 user_id hash 打散到 6 小时窗口
-- 指数退避：失败重试 3 次（2s / 8s / 30s），连续失败 > 5 次自动熔断 1 小时
-- 连接复用：同一用户复用 Cookie，避免重复登录（登录是最敏感的请求）
-- 缓存优先：ETag / Last-Modified，命中则跳过解析
+```ts
+@Injectable()
+export class DataAccessGuard {
+  /** 出站前统一校验：P2 只能回给本人，且必须标记为演示数据 */
+  assertCanEmit(ctx: RequestContext, item: Classified<unknown>) {
+    if (item.sensitivity === 'P2_PRIVATE') {
+      if (item.data.ownerUserId !== ctx.userId) throw new ForbiddenException();
+      if (!ctx.session.isDemo) throw new Error('P2 数据仅允许演示会话访问');
+    }
+  }
+}
 ```
 
-### 5.4 凭证管理（最高危区域）
+三个要点：
+1. **单一出口**：所有 Controller 返回值经过一个 interceptor 统一校验，不靠人记。
+2. **P2 双重保险**：既要"是本人"，还要"是演示会话"。
+3. **可审计**：每次 P2 访问打一条结构化日志（不含内容，只有 `userId/module/field`）。
 
-```mermaid
-flowchart LR
-  U["用户输入<br/>（仅首次）"] --> C["客户端 TLS"]
-  C --> S["API 服务"]
-  S --> E["AES-256-GCM<br/>+ 数据密钥"]
-  DK["数据密钥"] --> KMS["KMS / 主密钥<br/>（环境变量，不入库）"]
-  KMS --> E
-  E --> DB[("credential 表<br/>密文 + iv + tag + key_version")]
-  W["worker"] -.解密（内存中）.-> DB
-  W -.禁止.-> LOG["日志 / 备份 / 分析"]
+### 5.3 MockProvider：P2 数据的唯一来源
+
+```ts
+// packages/providers/src/mock/mock.provider.ts
+export class MockProvider implements ScheduleProvider, ExamProvider, GradeProvider {
+  async getSchedule(userId: string, term: string): Promise<Classified<CourseSlot[]>> {
+    const data = await loadSeed(`schedule/${userId}.json`); // 预置种子数据
+    return { sensitivity: 'P2_PRIVATE', source: 'mock_demo', data };
+  }
+}
 ```
 
-**铁律：**
-1. **密码绝不落明文**，AES-256-GCM 加密，主密钥放环境变量/KMS，与数据库不同介质。
-2. **能存 Cookie 就不存密码**：优先引导"用微信内置浏览器登录教务一次 → 上传 Cookie → 密码丢弃"。
-3. **可撤销**：用户随时"解除授权"，删除密文并吊销会话。
-4. **最小化**：只请求课表/考试/成绩所需接口，不碰财务、不碰学籍照片。
-5. **审计**：谁在何时解密了谁的数据，留痕。
-6. **合规告知**：首次使用弹窗明确说明"数据仅用于为你本人展示"，隐私政策可读。
+**种子数据从哪来**：由团队**自己构造**的、结构真实的课表/成绩数据（课程名用真实课程名，学号姓名用虚构）。放 `infra/seed/mock/`，JSON 格式，方便随时改。
 
-> 这不仅是技术问题。2021 年生效的《个人信息保护法》下，"代用户登录学校系统"属于处理敏感个人信息，需要**单独告知 + 单独同意**，且必须能删除。文档里要把这条写进产品需求，不是后端一个人扛。
+> 这样做的好处：评审时能展示完整的"课表 + 成绩 + 图谱着色"效果，而代码里**找不到一行登录逻辑**——这本身就是给评委看的合规证据。
+
+### 5.4 演示身份切换
+
+小程序"我的"页面提供 `演示身份` 切换（大一新生 / 大三在读 / 有挂科记录的学业预警学生）。切换后课表、成绩、图谱配色全部联动变化。
+
+**这个功能的价值**：它把"Mock"从一个尴尬的限制，变成了一个**产品 Demo 能力**——招生宣传、答辩演示、新人上手都用得上。
 
 ---
 
-## 6. 数据模型
+## 6. 数据模型（v2）
 
-### 6.1 核心实体（PostgreSQL）
+### 6.1 实体
 
 ```
-user            id, openid, student_no, college, major, class, plan_id, created_at
-credential      user_id, kind, ciphertext, iv, tag, key_version, expires_at, revoked_at
-term             id, name, start_date, end_date, week_count
+user            id, openid, student_no（虚构）, college, major, class, plan_id, is_demo
+term            id, name, start_date, end_date, week_count
+
 course          id, code, name, credits, hours, category, college   ← 全校课程元数据（静态资产）
 course_edge     from_course_id, to_course_id, type, plan_id        ← 图谱边
-plan             id, major, grade, year, version, source_file_id
-plan_requirement id, plan_id, module, name, required_credits, rule_json
-plan_course     plan_id, course_id, semester, requirement_id, is_elective, group_id
-enrollment      user_id, course_id, term_id, class_no, teacher, classroom, schedule_json
-grade           user_id, course_id, term_id, score, gpa, exam_type, attempt
-exam            user_id, course_id, term_id, exam_time, location, seat, type
-notice          id, source, title, url, published_at, raw_html, summary, tags, hash
-activity        id, source, title, category, deadline, url, raw
+plan            id, major, grade, year, version, source_file_id
+plan_module     id, plan_id, name, required_credits, sort
+plan_course     plan_id, course_id, semester, module_id, is_elective, group_id
+
+enrollment      user_id, course_id, term_id, class_no, teacher, classroom, schedule_json  ← Mock
+grade           user_id, course_id, term_id, score, gpa, attempt                          ← Mock
+exam            user_id, course_id, term_id, exam_time, location, seat, type              ← Mock
+
+notice          id, source, title, url, published_at, summary, tags,
+                visibility(P0|P1), content_hash, search_vec(tsvector)
+activity        id, source, title, category, deadline, url, summary,
+                visibility, tags, search_vec
+wiki_ref        id, course_code, course_name, wiki_url, excerpt          ← zstu.wiki 索引
 weather_snapshot city, date, payload_json, fetched_at
-sync_job        user_id, adapter_id, adapter_version, status, started_at, finished_at, error
+sync_job        adapter_id, status, started_at, finished_at, error
 ```
 
-**设计要点：**
+**关键变化 vs v1：**
+- **删掉** `credential` 表（不登录）
+- **新增** `visibility` 字段到 `notice` / `activity` —— 这是 `problem.md` 的直接落地
+- **新增** `search_vec` —— 需求 5 的检索基础
+- **新增** `wiki_ref` —— 需求 3 的轻量集成
+- **新增** `plan_module` —— 让「学分完成度」可视化，比纯图谱更实用
 
-- `schedule_json` 用 JSONB 存"周次 × 节次"的原始结构，因为各校课表周次表示法千奇百怪，**不要过早规范化成时间轴**。
-- `notice.hash` 去重（教务通知经常同一条发多个栏目）。
-- `sync_job` 是降级体验的基础：前端永远能展示"上次同步时间"。
-- `course` 是全校共享的**静态资产表**，一次建好所有专业的课都能进去，是图谱的数据基石。
+### 6.2 visibility 怎么落地 `problem.md` 的权限差异
 
-### 6.2 视图层：给前端的是"聚合视图"而非原始表
+`problem.md` 说"校内公告与官网通知获取权限不同"，具体表现为：
 
-后端为首页提供一个 BFF 风格的聚合接口：
+| 来源 | visibility | 抓取方式 | 展示 |
+|---|---|---|---|
+| 学校官网公开发布的通知 | `P0` | 抓公开页面 | 所有人可见 |
+| 校内 OA / 需登录才能看的公告 | `P1` | **不抓取**，仅收录标题+外链（若标题本身公开） | 可见但标注"需登录校内门户查看" |
+| 完全需授权的内部通知 | — | **不接入** | 不展示 |
 
+**设计意义**：对 `P1` 数据，产品给出的不是"内容"而是"**提示 + 官方入口链接**"。这既尊重了权限边界，又真正帮到了用户（知道有这么个通知、知道去哪办）。这是一个**合规且有用**的设计，比强行抓取高明。
+
+### 6.3 今日视图 BFF
+
+```jsonc
+// GET /v1/today
+{
+  "date": "2026-12-14",
+  "weather": { "text": "多云", "temp": "6~13℃", "aqi": 62, "source": "public_api" },
+  "courses": [ /* 今日课程，source: mock_demo, sensitivity: P2 */ ],
+  "exams":   [ /* 近期考试，source: mock_demo, sensitivity: P2 */ ],
+  "deadlines": [
+    // 统一排序的截止事项 —— 产品核心价值
+    { "type": "competition", "title": "挑战杯报名截止", "dueIn": "3天", "urgency": "high" },
+    { "type": "second_class", "title": "二课学分申报", "dueIn": "12天", "urgency": "mid" }
+  ],
+  "notices": [ /* 未读公告，按 relevance 排序 */ ],
+  "syncedAt": "2026-12-14T08:00:00+08:00",
+  "degraded": ["weather"]   // 哪些源当前不可用
+}
 ```
-GET /v1/today
-→ {
-    date, weather,
-    courses: [...],          // 今日课程
-    exams: [...],            // 近期考试
-    deadlines: [...],        // 统一排序的截止事项（二课/竞赛/体测/作业）
-    notices: [...],          // 未读公告
-    syncedAt: '2026-12-14T08:00:00Z',
-    degraded: ['jwglxt']     // 哪些源当前不可用
-  }
-```
 
-`deadlines` 是产品核心价值的体现——**把所有"有截止日期的事"归一成一个类型**，这是这个 App 区别于教务系统的地方。
+**每次响应带 `sensitivity` 标注**，小程序端对 `mock_demo` 数据加一个"演示数据"角标——这既诚实，又是合规的最佳实践。
 
 ---
 
-## 7. 培养计划知识图谱
+## 7. 公告 / 通知子系统（对应 `problem.md` + 需求 5）
 
-### 7.1 建模：这是 DAG，不是社交网络
+这是本次架构中**最需要重新设计**的部分，因为需求从"聚合通知"升级成了"**分级 + 检索**"。
+
+### 7.1 采集分层
 
 ```
-节点 = 课程（or 培养方案模块）
-边   = 先修关系 PREREQ / 模块归属 BELONGS_TO / 二选一 ALTERNATIVE
-坐标 = (学期, 模块)   ← 决定性因素：布局由学期驱动，不是力学驱动
+┌─ 采集器（worker）
+│   ├── SiteCrawler      官网/新闻网/教务处公开栏目
+│   │     ├── 列表页解析（分页、去重 by content_hash）
+│   │     └── 详情页抓取 → 清洗 → 摘要（LLM 可选）
+│   ├── FeedCrawler      RSS / 微信公众号（若有公开源）
+│   └── ManualEntry      管理后台手工录入 P1 标题+链接
+│
+└─ 归一化
+    ├── 标题 / 发布时间 / 来源 / 正文摘要 / 附件链接
+    ├── 分类打标（教务 / 学工 / 后勤 / 科研 / 活动）
+    └── 权限标注（P0 / P1）
 ```
 
-**为什么不上图数据库**：一个专业 200~300 门课，递归 CTE 查 4 层先修链 < 10ms。Neo4j 带来的是部署、备份、查询语言三份额外成本，换不来任何东西。
+**抓取纪律（针对公开站点）：**
+- 尊重 `robots.txt`，`User-Agent` 明示用途
+- 限速 ≤ 1 req/s，只抓列表页 + 详情页，**不递归**
+- 缓存 `ETag` / `Last-Modified`，命中不重复解析
+- 站点改版 → 列表页结构校验失败 → **告警而非静默产出空列表**
 
-**分层查询（递归 CTE）**：
+### 7.2 检索实现
 
 ```sql
--- 求某课程的全部先修闭包，用于高亮"要学这门，得先过哪些"
-WITH RECURSIVE prereq AS (
-  SELECT e.to_course_id AS id, 1 AS depth
-  FROM course_edge e
-  WHERE e.from_course_id = $1 AND e.type = 'PREREQ'
-  UNION
-  SELECT e.to_course_id, p.depth + 1
-  FROM course_edge e JOIN prereq p ON e.from_course_id = p.id
-  WHERE e.type = 'PREREQ' AND p.depth < 8
-)
-SELECT c.* FROM course c JOIN prereq p ON c.id = p.id;
+-- 方案：应用层 jieba 分词写入 tsvector 列（不依赖 PG 扩展）
+-- 建表时
+ALTER TABLE notice ADD COLUMN search_vec tsvector;
+CREATE INDEX idx_notice_search ON notice USING GIN(search_vec);
+CREATE INDEX idx_notice_trgm   ON notice USING GIN(title gin_trgm_ops);
+
+-- 查询：tsquery 排序 + trgm 兜底（错字/简写）
+WITH q AS (SELECT websearch_to_tsquery('simple', $1) AS ts)
+SELECT n.*,
+       ts_rank(n.search_vec, q.ts) AS rank,
+       ts_headline('simple', n.summary, q.ts,
+         'StartSel=<mark>,StopSel=</mark>,MaxWords=40') AS highlight
+FROM notice n, q
+WHERE n.visibility = 'P0'
+  AND (n.search_vec @@ q.ts OR n.title % $1)
+ORDER BY rank DESC, n.published_at DESC
+LIMIT 20;
 ```
 
-### 7.2 布局：分层 DAG，不要力导向
+**要点：**
+- `visibility = 'P0'` 硬编码在查询里——**P2/P1 数据根本不进检索索引**，从数据层杜绝越权。
+- `ts_headline` 返回高亮，前端不处理文本。
+- 搜索建议 / 热搜词：从 `search_log` 聚合，成本极低但体验提升明显。
+
+### 7.3 小程序端检索体验
+
+- 搜索框 + 结果列表（标题高亮、来源、时间、"3 天前"相对时间）
+- 筛选：按来源（教务处/学工部/后勤）、按时间、按分类
+- **空结果时**给"去官网搜索"的兜底外链，而不是干巴巴的"无结果"
+
+---
+
+## 8. 培养计划知识图谱（v2）
+
+### 8.1 数据来源（关键变化）
+
+v1 说"人工整理 + LLM 抽 PDF"。v2 要补充一条：**培养方案本身是公开信息**（教育部要求高校公开），所以不存在权限问题。真正需要 Mock 的是**成绩**。
 
 ```
-x 轴 = 学期（第1学期 → 第8学期）
-y 轴 = 课程模块（通识 / 学科基础 / 专业核心 / 选修）
-节点大小 = 学分
+培养计划（公开）→ 人工/LLM 结构化 → plan 表（静态资产）
+成绩（私密）    → MockProvider 提供 → grade 表（演示数据）
+两者 JOIN      → 图谱着色
 ```
 
-力导向（force-directed）在这个场景下是**错的**：它会打乱学期顺序，而学期顺序正是学生最关心的信息。用 `dagre` 或自写分层布局，固定 x = 学期。
+**这个拆分很优雅**：计划是真实的，成绩是模拟的，组合出来的图谱效果是真的。评审时可以说"培养计划数据真实、成绩按规范使用模拟数据"。
 
-### 7.3 着色规则
+### 8.2 建模：DAG + 学期坐标
+
+```
+节点 = 课程；大小 = 学分
+边   = PREREQ（先修）/ BELONGS_TO（模块）/ ALTERNATIVE（二选一）
+x 轴 = 学期（1~8）      ← 决定布局，不用力导向
+y 轴 = 模块（通识 / 学科基础 / 专业核心 / 专业选修 / 实践）
+```
+
+### 8.3 着色（接成绩）
 
 | 状态 | 颜色 | 判定 |
 |---|---|---|
-| 未修 | 浅灰 `#E5E7EB` | 无 enrollment 记录 |
-| 在修 | 蓝 `#3B82F6` | 当前学期有 enrollment |
-| 通过（高分） | 深绿 `#059669` | gpa ≥ 3.5 |
-| 通过（一般） | 中绿 `#10B981` | 2.5 ≤ gpa < 3.5 |
-| 通过（低分） | 黄绿 `#84CC16` | gpa < 2.5 |
-| 挂科 | 红 `#EF4444` | 有不及格且未重修通过 |
-| 计划外 | 虚线灰边 | 不在当前 plan 内 |
+| 未修 | `#E5E7EB` 浅灰 | 无 grade 记录 |
+| 在修 | `#3B82F6` 蓝 | 当前学期有 enrollment |
+| 优秀 | `#059669` 深绿 | gpa ≥ 3.5 |
+| 良好 | `#10B981` 中绿 | 2.5 ≤ gpa < 3.5 |
+| 及格 | `#84CC16` 黄绿 | 1.0 ≤ gpa < 2.5 |
+| 挂科 | `#EF4444` 红 | < 1.0 且未重修通过 |
+| 计划外 | 灰虚线 | 不在当前 plan |
 
-**同时提供第二个视图**：按培养方案模块的**学分完成度进度条**（通识 32/40、专业核心 18/24…）。学生第一次打开时，进度条比图谱更有用；图谱是"深入探索"时才需要的。
+**同时给学分完成度进度条**：通识 32/40、专业核心 18/24……
+学生第一次打开时，进度条比图谱有用；图谱是"深入探索"。
 
-### 7.4 渲染实现
+### 8.4 渲染
 
-| 场景 | 方案 | 说明 |
-|---|---|---|
-| 小程序内 | `web-view` 内嵌 H5 | 需备案域名 + 小程序业务域名配置；**建议直接这么做** |
-| H5 页面 | **AntV G6 v5** 或 Cytoscape.js | 成熟、支持分层布局、支持自定义节点 |
-| 小程序原生兜底 | Canvas 2D 手绘 | 仅画"简化版"（按学期分列），不做交互 |
-| 大图性能 | WebGL（Sigma.js） | 300 节点用不上，可忽略 |
-
-**降级策略**：`web-view` 加载失败 → 切到"学期 × 模块"的表格视图（纯 WXML，必可用）。图谱是增强功能，不能成为阻塞项。
-
-### 7.5 培养计划从哪来（务实方案）
-
-纸质/PDF 的培养方案**不要指望全自动解析**。推荐流程：
-
-```
-1. 人工把 1~2 个专业的培养方案整理成 CSV/JSON（一次性，2 人天）
-2. LLM 辅助：把 PDF 丢给模型抽课程表，人工校对（能省 60% 时间）
-3. 先修关系：官方方案里通常没有 → 用课程代码前缀 + 学期顺序推导，再人工修正
-4. 存为 plan 的 version，学期初更新一次
-```
-
-**先做 1 个专业（比如计算机科学与技术），跑通闭环，再扩专业。** 不要一开始做"支持所有专业选择"。
-
----
-
-## 8. 主动服务与推送
-
-"主动提供个性化服务"落在三件事上：
-
-| 能力 | 实现 | 触发 |
-|---|---|---|
-| 上课提醒 | 微信订阅消息 | 上课前 20 分钟（用户可选） |
-| 截止提醒 | 订阅消息 | 二课/竞赛截止前 24h、3h |
-| 考试提醒 | 订阅消息 | 考前一天 |
-| 天气预警 | 订阅消息 | 收到气象预警时 |
-| 每日简报 | 订阅消息（可选） | 每日 7:30 |
-
-**技术要点：**
-- 微信**订阅消息是一次性的**（一次授权一次推送），长期推送需要用户反复授权——这是产品设计约束，必须提前规划"授权引导"的节奏（例如每次打开 App 时引导订阅下一周的提醒）。
-- 推送服务订阅 Redis 队列，与采集 worker 解耦。
-- 每条推送必须有 `dedupe_key`（`user:type:ref_id:window`），防止重复轰炸。
-- **频控**：单用户单日 ≤ 5 条，超了合并成一条摘要。
-
----
-
-## 9. 安全与合规
-
-| 层面 | 措施 |
+| 场景 | 方案 |
 |---|---|
-| 传输 | 全站 TLS，HSTS，禁用 HTTP |
-| 鉴权 | 微信 `code2session` → JWT（access 2h / refresh 30d），refresh 绑设备 |
-| 授权 | RBAC 极简：`student` / `admin` 两角色，不做复杂权限 |
-| 凭证 | AES-256-GCM 信封加密，主密钥与库分离，解密仅限 worker 内存 |
-| 数据最小化 | 只取展示所需字段；日志脱敏（学号、姓名打码） |
-| 可删除 | 用户可"注销并删除全部数据"，级联清理密文 |
-| 审计 | 凭证解密、批量导出操作全部留痕 |
-| 合规 | 隐私政策 + 单独同意弹窗 + 数据用途声明；**不向第三方提供任何用户数据** |
+| 小程序内 | `web-view` 内嵌 H5（**需备案域名 + 小程序业务域名配置**） |
+| H5 图谱 | AntV G6 v5（分层布局 + 自定义节点 + 缩放拖拽） |
+| 降级 | `web-view` 失败 → "学期 × 模块"表格视图（纯 WXML，必可用） |
 
-**明确禁止**：
-- ❌ 把用户课表做成"查同学课表"的社交功能（这会让整个项目从"信息聚合"变成"隐私事故"）
-- ❌ 明文保存密码
-- ❌ 把教务 Cookie 用于自动化抢课（明确违规，且极易导致全站被拉黑）
+**注意**：`web-view` 要求域名已备案，这在小程序上线流程中是个**前置卡点**，M1 就要开始办。
 
-> 这条红线建议写进 README 第一段。校园项目翻车几乎都翻在这里，不是技术原因。
+### 8.5 先做一个专业
+
+**先做计算机科学与技术一个专业，跑通闭环，再扩。** 不要一开始"支持所有专业选择"——这是最常见的范围失控。
 
 ---
 
-## 10. 部署与运维
+## 9. 需求 3：zstu.wiki 集成（轻量方案）
 
-### 10.1 起步形态（0~2000 用户）
+我方只能看到 zstu.wiki 是个 SPA（`zstu.wiki` → 302 → `zstu.littleqiu.cn`，前端渲染），拿不到结构化数据。因此按**最保守也最稳**的方式设计：
 
-单台 2C4G 轻量云 + Docker Compose：
+| 层级 | 做法 | 工作量 |
+|---|---|---|
+| **L1 外链跳转**（必做） | 课程详情页给"去 zstu.wiki 查看"按钮，带 `course_code` 参数 | 0.5 天 |
+| **L2 元数据索引**（推荐） | 后台维护 `course_code → wiki_url` 映射表，支持按课程名反查 | 1 天 |
+| **L3 内容嵌入**（可选） | 若对方有公开 API 或授权，拉取摘要入库 | 视情况 |
 
-```yaml
-services:
-  caddy:      # 自动 HTTPS，反代
-  api:        # NestJS，2 副本
-  worker:     # 采集，1 副本（配 memory limit 1G）
-  postgres:   # 16-alpine，每日 pg_dump 到对象存储
-  redis:      # 7-alpine，AOF
-```
+**不要做**：镜像爬取整站内容（既慢又有版权风险，且 SPA 结构一变就废）。
 
-**成本**：约 ¥60~100/月。够用到几千用户。
+### 9.1 落地形态
 
-### 10.2 演进触发条件（不要提前优化）
-
-| 信号 | 动作 |
-|---|---|
-| API P99 > 500ms 持续 | 加 Redis 缓存层，查慢查询 |
-| worker 积压 > 1h | worker 加副本（无状态，可水平扩） |
-| 单库 IO 瓶颈 | 读写分离 / 静态资产表单独库 |
-| 用户 > 2 万 | 再考虑托管 PG（云 RDS）+ 对象存储 CDN |
-
-### 10.3 可观测性（学生团队的最低配）
-
-- **Sentry**（前端 + 后端异常）
-- **Pino** 结构化日志 → 简单文件轮转，够用
-- **Uptime Kuma** 监控 `/health` 与关键适配器
-- **适配器健康看板**（自建，管理后台一个页面）：每个源的成功率 / 延迟 / 连续失败数
+- 课程图谱节点点击 → 弹层显示"课程名 + 学分 + 老师 + [学习资料 →]"
+- `[学习资料]` 跳 `wiki_ref.wiki_url`（小程序内 `web-view` 或复制链接外部打开）
+- 降级：查不到映射时，跳 zstu.wiki 站内搜索
 
 ---
 
-## 11. 工程结构（monorepo）
+## 10. 工程结构（v2）
 
 ```
 javiss/
 ├── apps/
-│   ├── miniprogram/          # Taro 小程序（主入口）
-│   ├── web/                  # 图谱 H5 + 管理后台（Vite + React）
-│   ├── api/                  # NestJS 主服务
-│   └── worker/               # 采集/调度/推送 worker
+│   ├── miniprogram/              # 微信原生小程序（唯一端）
+│   │   ├── pages/
+│   │   │   ├── index/            # 今日聚合
+│   │   │   ├── notice/           # 公告列表 + 检索
+│   │   │   ├── activity/         # 重要活动 / 倒计时
+│   │   │   ├── plan/             # 培养计划 + 图谱入口
+│   │   │   └── profile/          # 我的 / 演示身份切换
+│   │   ├── components/
+│   │   ├── services/             # request 封装 + DTO
+│   │   └── app.config.ts
+│   ├── web/                      # 图谱 H5（Vite + React + G6）
+│   ├── api/                      # NestJS
+│   │   └── src/modules/{today,notice,activity,plan,wiki,demo}
+│   └── worker/                   # 采集（仅公开数据）
 ├── packages/
-│   ├── shared/               # DTO、Zod schema、常量、工具（前后端共享）
-│   ├── domain/               # 领域模型 + Adapter 接口
-│   └── adapters/             # 各个数据源适配器（每个目录一个源）
-│       ├── jwglxt/
-│       ├── zstu-notice/
-│       ├── second-class/
-│       └── weather/
+│   ├── shared/                   # DTO、Zod schema、类型（小程序 + web + api 共享）
+│   └── providers/                # ★ 数据提供层
+│       ├── public/               # 公告/活动/天气
+│       ├── plan/                 # 培养计划静态资产
+│       └── mock/                 # ★ P2 演示数据
 ├── infra/
 │   ├── docker-compose.yml
 │   ├── migrations/
-│   └── seed/                 # 培养计划种子数据（CSV/JSON）
+│   └── seed/
+│       ├── plan/                 # 培养方案结构化数据（CSV/JSON）
+│       └── mock/                 # 演示课表 / 成绩
 ├── docs/
 │   ├── proposal.md
-│   ├── architecture.md       # 本文件
-│   └── adr/                  # 架构决策记录（一个决策一个文件）
-└── package.json              # pnpm workspace + turbo
+│   ├── problem.md
+│   ├── architecture.md           # 本文件
+│   └── adr/
+└── pnpm-workspace.yaml
 ```
 
-**用 pnpm workspace + Turborepo**：增量构建，避免每次全量。
+**注意**：`packages/shared` 要能被**原生小程序**消费。做法是编译成 CommonJS + 类型声明，小程序端只引类型和常量，不引运行时依赖（避免小程序包体积膨胀）。
 
 ---
 
-## 12. 里程碑
+## 11. 部署
 
-| 阶段 | 周期 | 交付 | 验收标准 |
+单台 2C4G 轻量云 + Docker Compose，成本 ¥60~100/月：
+
+```yaml
+services:
+  caddy:     # 自动 TLS，反代 api 和 web（web-view 必须 HTTPS）
+  api:       # NestJS，2 副本
+  worker:    # 采集，1 副本，memory limit 1G
+  postgres:  # 16-alpine + pg_trgm，每日 pg_dump
+  redis:     # 7-alpine，AOF
+```
+
+**新增的上线前置项**（v2 特有）：
+- 小程序 AppID + 类目审核（"教育"类目可能需要资质）
+- `web-view` 业务域名备案（**周期最长，M1 第一天就启动**）
+- 隐私协议 + 用户协议
+
+### 可观测性
+- Sentry（小程序 + 后端）
+- 适配器健康看板：每个源的 `成功率 / 延迟 / 连续失败数`
+- 采集告警：结构校验失败立即通知（站点改版的早期信号）
+
+---
+
+## 12. 里程碑（v2 重排）
+
+| 阶段 | 周期 | 交付 | 验收 |
 |---|---|---|---|
-| **M0 风险验证** | 1 周 | 教务抓取 spike | 脚本能跑通「登录 → 拿到课表 JSON → 拿到成绩」，**这是 Go/No-Go 关卡** |
-| **M1 MVP** | 4 周 | 小程序：登录、今日视图（课表+天气+公告）、静态培养计划浏览 | 5 个同学日常用起来不报错 |
-| **M2 数据闭环** | 3 周 | 教务自动同步、考试、成绩、同步状态与降级 | 连续 7 天无人值守运行 |
-| **M3 主动服务** | 2 周 | 订阅消息：上课/截止/考试提醒 | 推送到达率 > 90%，无重复 |
-| **M4 知识图谱** | 3 周 | 培养计划图谱 H5 + web-view 集成 + 学分进度 | 单专业 300 节点流畅交互 |
-| **M5 扩展** | 持续 | zstu.wiki 集成、多专业、AI 摘要 | — |
+| **M0 合规与数据摸底** | 3 天 | 权限矩阵定稿；公开站点清单；培养方案获取 | 能画出每个字段的数据来源与权限级别 |
+| **M1 骨架 + 今日视图** | 2 周 | 小程序框架、登录（微信）、首页聚合、天气、Mock 课表 | 首页能跑通，Mock 数据跑通全链路 |
+| **M2 通知 + 检索** | 2 周 | 公开通知采集、列表、详情、**关键词检索**、P1 提示+外链 | 检索 20 条结果准确，高亮正常 |
+| **M3 重要活动** | 1.5 周 | 二课/竞赛/体测/考证、截止倒计时、分类 | 截止提醒正确 |
+| **M4 知识图谱** | 2.5 周 | 单专业培养计划、图谱 H5、成绩着色、学分进度 | 300 节点流畅，配色正确 |
+| **M5 打磨** | 1 周 | 演示身份切换、降级、空态、性能 | 5 人真实使用 3 天无阻断问题 |
 
-**M0 必须独占一周。** 如果教务抓不通，整个产品要转向"手动导入 + 公开信息聚合"，架构不变但价值主张大变——这个结论必须在写 4 周业务代码之前拿到。
+**总计约 9~10 周。** 比 v1 短，因为砍掉了整个凭证/登录/反爬体系。
 
----
-
-## 13. M0 的验证清单（直接可执行）
-
-```
-□ 教务系统域名 / 登录方式（CAS 单点 or 独立表单）确认
-□ 是否有验证码？类型（字符 / 滑块 / 点选）？
-□ 登录后课表接口是 HTML 表格还是 JSON？
-□ 是否需要 Referer / 特定 UA / CSRF token？
-□ Cookie 有效期多长？能否跨日复用？
-□ 二课 / 体测 / 竞赛分别在哪个平台，是否同一套 SSO？
-□ 学校是否有信息化部门可申请数据接口（走 P0 路径的关键）
-```
-
-> 建议：找 1~2 个愿意配合的同学，用**他们自己的账号**做验证，全程记录请求。不要用真实账号跑高频测试。
+> **M0 只花 3 天而不是 v1 的 1 周**：v1 的 M0 是"能不能抓通教务"这个 Go/No-Go 风险点；v2 不抓教务了，风险转移到了"公开站点结构是否稳定"和"web-view 域名备案周期"，后者的唯一解法是**尽早启动**。
 
 ---
 
-## 14. 需要你们拍板的 5 个决策
+## 13. 风险登记（v2）
 
-| # | 决策 | 选项 | 我的建议 |
+| 风险 | 影响 | 应对 |
+|---|---|---|
+| 公开站点结构改版 | 通知抓取失效 | 适配器 + schema 校验 + 失败告警；保留手工录入兜底 |
+| `web-view` 域名未备案 | 图谱无法在小程序内展示 | **M1 就备案**；降级为表格视图 + H5 外链 |
+| 培养方案 PDF 难结构化 | 图谱数据缺失 | 先做 1 个专业；LLM 抽 + 人工校对；用课程代码前缀推导先修 |
+| 小程序类目审核 | 上线延迟 | 提前确认"教育"类目是否需要办学资质 |
+| Mock 被误解为造假 | 评审印象 | **主动标注**"演示数据"角标 + 文档说明 + 代码无登录逻辑 |
+| 检索中文分词效果差 | 用户体验差 | 先用 `pg_trgm` 兜底，观察后决定是否上 Meilisearch |
+
+---
+
+## 14. 需要拍板的决策（v2）
+
+| # | 决策 | 建议 |
+|---|---|---|
+| 1 | 前端框架 | **微信原生 + TS**（既然只有一个端，不要 Taro） |
+| 2 | 后端语言 | TS(NestJS) / Java(Spring)，架构不变，看团队能力 |
+| 3 | 检索方案 | **PG `tsvector` + `pg_trgm` 起步**，不够再上 Meilisearch |
+| 4 | 图谱专业范围 | **单专业先行**（建议计算机科学与技术） |
+| 5 | 演示身份设计 | 做 2~3 个典型身份（新生 / 大三 / 学业预警），**这是 Demo 加分项** |
+
+---
+
+## 15. 与 v1 的差异总结
+
+| 维度 | v1 | v2 | 原因 |
 |---|---|---|---|
-| 1 | 是否真的要 App | 只做小程序 / 小程序 + App | **只做小程序**，App 是验证后的动作 |
-| 2 | 前端框架 | Taro(React) / uni-app(Vue) | 看团队现有能力，**React 强选 Taro** |
-| 3 | 后端语言 | TS(NestJS) / Java(Spring) | 追求类型共享选 TS；团队 Java 强选 Spring，架构不变 |
-| 4 | 教务凭证策略 | 存密码 / 只存 Cookie | **只存 Cookie**，密码用完即弃 |
-| 5 | 图谱范围 | 全专业 / 单专业先行 | **单专业先行**，跑通再加 |
+| 端 | 小程序 + App（Taro 多端） | **仅小程序（原生）** | 需求删掉 App |
+| 凭证 | Credential Vault + KMS + 加密表 | **完全移除** | 数据要求禁止 |
+| P2 数据 | 真实抓取 | **MockProvider** | 数据要求明确要求模拟数据 |
+| 模块划分 | 按数据源 | **按信息域 + 权限级别** | 新增模块化分类 |
+| 检索 | 无 | **PG FTS + trgm** | 需求 5 |
+| 权限 | 隐式 | **DataAccessGuard 强制** | `problem.md` |
+| 工期 | 13 周 | **9~10 周** | 复杂度大幅下降 |
+
+**结论：这次改版让架构变简单了，但要求变严格了。** 简单是因为不用再和登录/反爬搏斗；严格是因为每一条数据都要能说清"从哪来、几级权限、为什么可以用"。架构的价值就在于把这些约束变成**代码结构**，而不是文档里的承诺。
 
 ---
 
-## 15. 一句话总结
+## 16. 一句话总结
 
-**这个项目的架构难点不在技术选型，而在「数据从哪来、能不能合法稳定地拿到」。**
-所以：把 60% 的设计精力放在数据源适配层的隔离、降级、监控上，把 20% 放在知识图谱的数据建模上，剩下 20% 才是常规的前后端 CRUD。技术上用**模块化单体 + 独立采集 worker + 全栈 TypeScript**，是当前团队规模下性价比最高的选择。
+**v2 的架构主线是「用类型和接口把合规变成结构，用模块化把信息域变成产品」。**
+公开数据（天气/通知/竞赛/培养计划）走采集管道，私密数据（课表/成绩）走 MockProvider，两者在今日视图和知识图谱里汇合；`DataAccessGuard` 是唯一的出关口，`visibility` 字段是 `problem.md` 的直接答案，全文检索是需求 5 的落地。技术上收敛到**微信原生 + NestJS + PostgreSQL**，把省下来的时间投入到"信息聚合的产品体验"上——这才是这个项目真正该赢的地方。

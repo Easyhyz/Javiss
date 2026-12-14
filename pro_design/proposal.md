@@ -13,4 +13,15 @@
 ## UI设计
 ## 哒哒哒哒哒
 ## 好想玩原神
-## 云原神
+## [云原神](https://ys.mihoyo.com/cloud/#/)
+
+<style>
+/* 云原神：常驻下划线，鼠标悬停变黄 */
+a[href="https://ys.mihoyo.com/cloud/#/"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a[href="https://ys.mihoyo.com/cloud/#/"]:hover {
+  color: #FFD700;
+}
+</style>

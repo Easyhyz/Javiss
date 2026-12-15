@@ -1,7 +1,22 @@
 # 忽略测试与运行期临时产物
 node_modules/
+
+# 内置 Node 运行时（约 93MB，不适合入库；
+#   start.bat 找不到它时会自动退回系统 PATH 的 node，所以忽略后仍可正常运行）
+node/node.exe
+
+# 用户自己写的备忘录（属个人数据，不入库；首次运行会自动创建）
+infra/seed/mock/memos.json
+infra/seed/mock/memos.json.*
+
+# 个人课表原始 PDF：教务导出件含**姓名与学号**，属个人信息，不入库。
+#   （data/校历/ 不含个人信息，可正常入库；运行时读的是
+#     infra/seed/school/ 下已匿名化的 schedule.json / calendar.json）
+data/个人课表/
+
 data/_*
 docs/_*
+docs/screenshot-ui.png
 
 # 浏览器 / 编辑器
 .DS_Store

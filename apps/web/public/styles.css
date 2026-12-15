@@ -28,21 +28,373 @@ html, body {
   overflow: hidden;
 }
 
+.stale-warning {
+  flex: 0 0 auto;
+  background: #FEF3C7;
+  color: #92400E;
+  border-bottom: 1px solid #FCD34D;
+  padding: 8px 16px;
+  font-size: 13px;
+  text-align: center;
+}
+
 /* ---------- 顶栏 ---------- */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 18px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
   z-index: 10;
 }
-.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand { display: flex; align-items: baseline; gap: 10px; flex: 0 0 auto; }
 .logo { font-size: 18px; font-weight: 700; color: var(--primary); letter-spacing: .5px; }
 .sub { font-size: 13px; color: var(--muted); }
-.top-actions { display: flex; gap: 8px; align-items: center; }
+.top-actions { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
+
+/* ---------- 灵动岛 ----------
+   折叠态嵌在品牌与按钮之间的空隙里（不占额外高度）；
+   展开态浮出浮层，覆盖在图谱之上，不推动既有布局。 */
+.island-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.island {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #0F172A;
+  color: #F8FAFC;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform .18s cubic-bezier(.34, 1.4, .64, 1), box-shadow .18s, background .18s;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .18);
+}
+.island:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(15, 23, 42, .26); }
+.island:active { transform: scale(.97); }
+.island.open {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 4px 16px rgba(79, 70, 229, .35);
+}
+.island-dot { font-size: 14px; line-height: 1; }
+.island-text { overflow: hidden; text-overflow: ellipsis; }
+.island-chevron {
+  font-size: 10px;
+  opacity: .75;
+  transition: transform .2s;
+}
+.island.open .island-chevron { transform: rotate(180deg); }
+/* 天气不可用：胶囊变灰，明确表示"这不是真实温度" */
+.island.island-degraded { background: #475569; }
+
+.island-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  width: min(720px, calc(100vw - 32px));
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, .18);
+  padding: 14px 16px 16px;
+  z-index: 45;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s, transform .18s;
+  text-align: left;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+.island-panel.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.ip-sec-title {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.ip-weather {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ip-w-icon { font-size: 34px; line-height: 1; }
+.ip-w-main { display: flex; flex-direction: column; gap: 2px; }
+.ip-w-temp { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.ip-w-desc { font-size: 12px; color: var(--muted); }
+.ip-w-meta {
+  margin-left: auto;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.ip-degraded-note {
+  font-size: 12px;
+  color: #92400E;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+}
+
+.ip-forecast { margin-bottom: 14px; }
+.ip-days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.ip-day {
+  flex: 0 0 auto;
+  width: 62px;
+  text-align: center;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #F8FAFC;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ip-day.today { border-color: var(--primary); background: #EEF2FF; }
+.ip-day .d-week { color: var(--muted); }
+.ip-day .d-icon { font-size: 17px; }
+.ip-day .d-temp { font-weight: 600; }
+.ip-day .d-min { color: var(--muted); }
+
+.ip-split { display: flex; gap: 16px; align-items: flex-start; }
+.ip-cal { flex: 0 0 300px; }
+.ip-memo { flex: 1 1 auto; min-width: 0; }
+
+.ip-cal-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ip-cal-label { font-size: 14px; font-weight: 600; flex: 1 1 auto; text-align: center; }
+.ip-nav {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  width: 26px; height: 26px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  font-family: inherit;
+}
+.ip-nav:hover { border-color: var(--primary); color: var(--primary); }
+.ip-today {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ip-today:hover { border-color: var(--primary); color: var(--primary); }
+
+.ip-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.ip-weekdays span {
+  text-align: center;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.ip-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.ip-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+  transition: background .12s, border-color .12s;
+}
+.ip-cell:hover { background: #F1F5F9; }
+.ip-cell.out { color: #CBD5E1; }
+.ip-cell.today { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+.ip-cell.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+.ip-cell.selected.today { background: var(--primary); color: #fff; }
+/* 有备忘的日期在格子右下角画一个圆点 */
+.ip-cell .cell-dot {
+  position: absolute;
+  right: 5px; bottom: 5px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.ip-cell.selected .cell-dot { background: #fff; }
+/* 有课的日期：左侧竖条（课程用蓝色，与备忘的红点区分开） */
+.ip-cell .cell-course {
+  position: absolute;
+  left: 3px; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 12px;
+  border-radius: 2px;
+  background: #2563EB;
+}
+.ip-cell.selected .cell-course { background: #fff; }
+/* 校历：假期与考试周给整格底色，一眼能看出"这段时间不上课" */
+.ip-cell.kind-break { background: #ECFDF5; }
+.ip-cell.kind-exam { background: #FEF2F2; }
+.ip-cell.kind-break:hover, .ip-cell.kind-exam:hover { background: #E2E8F0; }
+.ip-cell.selected.kind-break,
+.ip-cell.selected.kind-exam { background: var(--primary); }
+
+/* 当日课程 / 校历事件 */
+.ip-day-sec { margin-bottom: 10px; }
+.ip-course-list, .ip-event-list { display: flex; flex-direction: column; gap: 5px; }
+.ip-empty { font-size: 12px; color: var(--muted); padding: 2px 0; }
+.ip-warn {
+  font-size: 11px;
+  color: #92400E;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  border-radius: 8px;
+  padding: 6px 8px;
+  line-height: 1.5;
+}
+.ip-course {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #F8FAFC;
+}
+.ip-course .ic-time {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  min-width: 46px;
+}
+.ip-course .ic-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ip-course .ic-name {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ip-course .ic-meta {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ip-course .ic-tag {
+  flex: 0 0 auto;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #E0E7FF;
+  color: #3730A3;
+}
+.ip-course .ic-tag-practice { background: #FEF3C7; color: #92400E; }
+.ip-course .ic-tag-lab { background: #DCFCE7; color: #166534; }
+
+.ip-event { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; line-height: 1.5; }
+.ip-event .ie-dot {
+  flex: 0 0 auto;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  margin-top: 6px;
+  background: var(--primary);
+}
+.ip-event .ie-dot.ie-break { background: #059669; }
+.ip-event .ie-dot.ie-exam { background: #DC2626; }
+.ip-event .ie-text { flex: 1 1 auto; }
+
+.ip-memo-list {
+  max-height: 190px;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+.ip-memo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #F1F5F9;
+  font-size: 13px;
+}
+.ip-memo-item:last-child { border-bottom: none; }
+.ip-memo-item .mi-text { flex: 1 1 auto; word-break: break-word; }
+.ip-memo-item .mi-del {
+  border: none;
+  background: none;
+  color: #CBD5E1;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+  font-family: inherit;
+}
+.ip-memo-item .mi-del:hover { color: var(--danger); }
+.ip-memo-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+
+.ip-memo-add { display: flex; gap: 6px; }
+.ip-memo-add input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text);
+}
+.ip-memo-add input:focus { outline: none; border-color: var(--primary); }
+.ip-memo-hint { font-size: 11px; color: #94A3B8; margin-top: 8px; }
+.ip-memo-hint.error { color: var(--danger); }
+.ip-memo-hint.ok { color: #16A34A; }
 
 .btn {
   border: 1px solid var(--border);
@@ -313,4 +665,14 @@ select {
   .num { font-size: 16px; }
   .detail, .gap-panel { width: calc(100vw - 24px); right: 12px; bottom: 12px; max-height: 50vh; }
   .module-bars { flex-basis: 100%; }
+
+  /* 顶栏在窄屏放不下三段，改为两行：品牌 + 操作在上，灵动岛独占一行 */
+  .topbar { flex-wrap: wrap; padding: 8px 12px; }
+  .island-wrap { order: 3; flex: 1 1 100%; justify-content: stretch; }
+  .island { width: 100%; justify-content: center; }
+  .island-panel { width: calc(100vw - 16px); }
+  /* 窄屏把日历与备忘改为上下排列，否则两栏会被挤扁 */
+  .ip-split { flex-direction: column; }
+  .ip-cal { flex: 0 0 auto; width: 100%; }
+  .ip-memo { width: 100%; }
 }

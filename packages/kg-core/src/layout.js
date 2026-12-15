@@ -20,11 +20,11 @@
 const MODULE_ORDER = ['通识课', '学科（专业）基础课', '专业课', '实践教学环节'];
 
 const COL_WIDTH = 172;       // 每个学期的列宽
-const NODE_MIN_R = 6;        // 最小节点半径
+const NODE_MIN_R = 6.5;      // 最小节点半径
 const RADIUS_FACTOR = 1.9;   // 半径 = MIN_R + FACTOR * sqrt(credit)
-const NODE_VGAP = 11;        // 同列相邻节点的最小垂直间隙（像素）
-const LANE_PAD = 16;         // 每条模块带的上下留白
-const MIN_LANE_HEIGHT = 110; // 带的最小高度（只放 1~2 门课时不至于太扁）
+const NODE_VGAP = 20;        // 同列相邻节点的最小垂直间隙（像素）
+const LANE_PAD = 20;         // 每条模块带的上下留白
+const MIN_LANE_HEIGHT = 120; // 带的最小高度（只放 1~2 门课时不至于太扁）
 const ELASTIC_COL = 9;       // 弹性区（要求节点）所在列
 const ELASTIC_PAD = 150;     // 弹性区右侧额外宽度（容纳长名称）
 const TOP_PAD = 56;          // 顶部留白（给学期标签）

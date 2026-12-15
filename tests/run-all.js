@@ -9,7 +9,29 @@ const fs = require('fs');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 8787;
-const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+/**
+ * 自动探测可用浏览器（Chrome → Edge）。
+ * 原来这里写死 'C:/Program Files/Google/Chrome/Application/chrome.exe'，
+ * 在只有 Edge 的机器上会导致渲染测试被静默跳过。
+ */
+function findBrowser() {
+  const candidates = [
+    process.env.JAVIS_BROWSER,
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    path.join(process.env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+const chrome = findBrowser();
+/** tests/ui.js 与 tests/overlap-check.js 内部仍写死 Chrome 路径，单独保留判定 */
+const CHROME_LEGACY = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 
 function runNode(args) {
   return spawnSync(process.execPath, args, {
@@ -79,15 +101,17 @@ async function main() {
     }
 
     // 5. 前端渲染（需要 Chrome，缺失时跳过而非失败）
+    //    注意：ui.js 内部自己写死了 Chrome 路径，所以这里仍按 Chrome 判定，
+    //    不能换成 Edge —— 否则会在只有 Edge 的机器上把"跳过"变成"失败"。
     console.log('\n▶ [E] 前端渲染与交互测试\n');
-    if (fs.existsSync(chrome)) {
+    if (fs.existsSync(CHROME_LEGACY)) {
       const ui = runNode([path.join(ROOT, 'tests/ui.js'), `http://127.0.0.1:${PORT}`]);
       if (ui.status !== 0) {
         console.error('\n前端测试失败');
         process.exitCode = 1;
       }
     } else {
-      console.log('  跳过：未找到 Chrome');
+      console.log('  跳过：未找到 Chrome（tests/ui.js 仍写死 Chrome 路径）');
     }
 
     // 6. 布局重叠检测（纯数据层，无需浏览器）
@@ -98,14 +122,56 @@ async function main() {
       process.exitCode = 1;
     }
 
-    // 7. 真实渲染重叠检测（需要 Chrome）
-    if (fs.existsSync(chrome)) {
+    // 7. 真实渲染重叠检测（需要 Chrome，同上）
+    if (fs.existsSync(CHROME_LEGACY)) {
       console.log('\n▶ [G] 真实渲染重叠检测\n');
       const ov = runNode([path.join(ROOT, 'tests/overlap-check.js'), `http://127.0.0.1:${PORT}`]);
       if (ov.status !== 0) {
         console.error('\n渲染重叠检测失败');
         process.exitCode = 1;
       }
+    }
+
+    // 8. 日历 / 天气 / 备忘录（纯数据层，无需浏览器）
+    console.log('\n▶ [H] 日历 · 天气 · 备忘录\n');
+    const calendar = runNode([path.join(ROOT, 'tests/calendar.js')]);
+    if (calendar.status !== 0) {
+      console.error('\n日历/天气/备忘测试失败');
+      process.exitCode = 1;
+    }
+
+    // 8.5 校历 + 课表（内含 /api/day 与 /api/calendar 的端到端，自带独立端口）
+    console.log('\n▶ [K] 校历 · 课表\n');
+    const school = runNode([path.join(ROOT, 'tests/school.js')]);
+    if (school.status !== 0) {
+      console.error('\n校历/课表测试失败');
+      process.exitCode = 1;
+    }
+
+    // 9. 灵动岛真实渲染（自动探测 Chrome → Edge，本机只有 Edge也能跑）
+    const islandBrowser = findBrowser();
+    if (islandBrowser) {
+      console.log('\n▶ [I] 灵动岛渲染验证\n');
+      const island = runNode([path.join(ROOT, 'tests/island.js'), `http://127.0.0.1:${PORT}`]);
+      if (island.status !== 0) {
+        console.error('\n灵动岛渲染测试失败');
+        process.exitCode = 1;
+      }
+
+      // 10. 跨年/跨月回归。
+      // 该测试自带独立服务 + Open-Meteo stub + 仅测试用的 Date 垫片，
+      // 不占用上面的 PORT，因此与 [I] 无冲突。
+      console.log('\n▶ [J] 跨年 / 跨月回归\n');
+      const xy = runNode([path.join(ROOT, 'tests/crossyear.js')]);
+      if (xy.status !== 0) {
+        console.error('\n跨年回归测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      // 这里刻意不用"跳过就不算失败"：浏览器缺失意味着渲染层没有任何验证，
+      // 必须让整体结果反映出来，否则会得到"全部通过"的假象。
+      console.log('  ✗ 未找到 Chrome / Edge：灵动岛渲染与跨年回归未经真实浏览器验证');
+      process.exitCode = 1;
     }
   } finally {
     server.kill();

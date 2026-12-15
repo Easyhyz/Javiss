@@ -110,6 +110,53 @@ function textFromContent(contentBuf) {
   return lines;
 }
 
+/**
+ * 从内容流中抽取「带坐标的文本项」。
+ *
+ * 为什么需要它：textFromContent 只按 Td/TD/T* 切行，丢弃了 Tm 里的坐标，
+ * 于是**表格类 PDF 的行列结构会丢失**——课表就是典型：7 个"星期"列的文字
+ * 被顺序拼在一起，无法判断某门课属于星期几。Tm 的 e、f 两个分量就是
+ * 该文本块的 (x, y)，据此可以还原列（星期）与行（节次）。
+ *
+ * 返回的 x/y 为 null 表示该 Tj 前面没有 Tm（极少数用 Td 定位的情况）。
+ */
+function itemsFromContent(contentBuf) {
+  const content = Buffer.isBuffer(contentBuf) ? contentBuf.toString('latin1') : contentBuf;
+  if (content.indexOf('BT') === -1) return [];
+  const items = [];
+  // 同时匹配 Tm（含 6 个数字）与 Tj，按出现顺序成对取出
+  const re =
+    /([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+Tm|\(((?:\\.|[^\\()])*)\)\s*Tj/g;
+  let m;
+  let cur = null;
+  while ((m = re.exec(content)) !== null) {
+    if (m[1] !== undefined) {
+      cur = { x: Number(m[5]), y: Number(m[6]) };
+      continue;
+    }
+    const bytes = unescapePdfString(Buffer.from(m[7], 'latin1'));
+    const text = decodeUtf16Be(bytes).replace(/\u0000/g, '');
+    if (cur) {
+      items.push({ x: cur.x, y: cur.y, text });
+      cur = null;
+    } else {
+      items.push({ x: null, y: null, text });
+    }
+  }
+  return items;
+}
+
+/** 按页抽取带坐标的文本项（页序与 extractPdfText 一致） */
+function extractPdfItems(pdfPath) {
+  const buf = fs.readFileSync(pdfPath);
+  if (buf.subarray(0, 5).toString('latin1') !== '%PDF-') {
+    throw new Error(`不是有效的 PDF 文件: ${pdfPath}`);
+  }
+  const streams = extractStreams(buf);
+  const pages = streams.map((s) => itemsFromContent(s));
+  return { pages, pageCount: pages.filter((p) => p.length).length };
+}
+
 /** 显式按大端解码 UTF-16，避免 Node 内置换算的字节序陷阱 */
 function decodeUtf16Be(bytes) {
   const len = bytes.length - (bytes.length % 2);
@@ -149,7 +196,14 @@ function extractPdfText(pdfPath) {
   return { lines: allLines, pageCount };
 }
 
-module.exports = { extractPdfText, extractStreams, textFromContent, decodeUtf16Be };
+module.exports = {
+  extractPdfText,
+  extractPdfItems,
+  extractStreams,
+  textFromContent,
+  itemsFromContent,
+  decodeUtf16Be,
+};
 
 if (require.main === module) {
   const target = process.argv[2];

@@ -14,6 +14,64 @@
       <span class="logo">贾维·思</span>
       <span class="sub">培养计划知识图谱</span>
     </div>
+
+    <!-- 灵动岛：折叠时是天气胶囊，展开后浮出日历 + 备忘 -->
+    <div class="island-wrap" id="islandWrap">
+      <button class="island" id="islandBtn" aria-expanded="false" aria-controls="islandPanel">
+        <span class="island-dot" id="islandDot">☁️</span>
+        <span class="island-text" id="islandText">天气加载中…</span>
+        <span class="island-chevron" id="islandChevron">▾</span>
+      </button>
+
+      <div class="island-panel" id="islandPanel" hidden>
+        <!-- ① 天气区 -->
+        <section class="ip-weather" id="ipWeather"></section>
+
+        <!-- ② 未来 10 天 -->
+        <section class="ip-forecast">
+          <div class="ip-sec-title">未来天气</div>
+          <div class="ip-days" id="ipDays"></div>
+        </section>
+
+        <div class="ip-split">
+          <!-- ③ 月历 -->
+          <section class="ip-cal">
+            <div class="ip-cal-head">
+              <button class="ip-nav" id="calPrev" aria-label="上一月">‹</button>
+              <span class="ip-cal-label" id="calLabel">--</span>
+              <button class="ip-nav" id="calNext" aria-label="下一月">›</button>
+              <button class="ip-today" id="calToday">今天</button>
+            </div>
+            <div class="ip-weekdays" id="calWeekdays"></div>
+            <div class="ip-grid" id="calGrid"></div>
+          </section>
+
+          <!-- ④ 某日详情：课程 + 校历事件 + 备忘 -->
+          <section class="ip-memo">
+            <!-- 当日课程（来自课表 JSON） -->
+            <div class="ip-day-sec" id="dayCourseSec">
+              <div class="ip-sec-title" id="dayCourseTitle">当日课程</div>
+              <div class="ip-course-list" id="dayCourseList"></div>
+            </div>
+
+            <!-- 当日校历事件 -->
+            <div class="ip-day-sec" id="dayEventSec">
+              <div class="ip-sec-title" id="dayEventTitle">校历事件</div>
+              <div class="ip-event-list" id="dayEventList"></div>
+            </div>
+
+            <div class="ip-sec-title" id="memoTitle">选择日期</div>
+            <div class="ip-memo-list" id="memoList"></div>
+            <div class="ip-memo-add">
+              <input type="text" id="memoInput" maxlength="200" placeholder="添加备忘…" />
+              <button class="btn" id="memoAdd">添加</button>
+            </div>
+            <div class="ip-memo-hint" id="memoHint">备忘保存在本机服务端，换浏览器也还在。</div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <div class="top-actions">
       <select id="studentSelect" aria-label="切换演示身份"></select>
       <button id="toggleEdges" class="btn" title="显示/隐藏推导的先修关系">推导关系</button>

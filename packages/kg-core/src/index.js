@@ -10,6 +10,41 @@ const { layout } = require('./layout');
 const { layoutLabels } = require('./labels');
 const { prereqClosure, dependents, blockedByPrereq, findPrereqCycles } = require('./graph');
 const { computeGap, moduleProgress } = require('./gap');
+const {
+  buildMonthGrid,
+  todayKey,
+  addMonths,
+  shiftDateKey,
+  daysBetweenKeys,
+  MIN_FORWARD_DAYS,
+  isValidDateKey,
+  daysInMonth,
+  toDateKey,
+} = require('./calendar');
+const {
+  normalizeCalendar,
+  eventsOn,
+  weekOf,
+  weekInfoOf,
+  isInTerm,
+  periodKindOf,
+  monthMarks,
+  currentTerm,
+  vacationOn,
+  toDateKeyLoose,
+  DAY_BREAK_WORDS,
+  DAY_EXAM_WORDS,
+  WEEK_EXAM_WORDS,
+} = require('./school-calendar');
+const {
+  normalizeSchedule,
+  courseKey,
+  sessionsOn,
+  datesWithSessions,
+  upcoming,
+  weekView,
+  calendarWeekday,
+} = require('./schedule');
 
 module.exports = {
   nodeState,
@@ -24,4 +59,35 @@ module.exports = {
   findPrereqCycles,
   computeGap,
   moduleProgress,
+  buildMonthGrid,
+  todayKey,
+  addMonths,
+  shiftDateKey,
+  daysBetweenKeys,
+  MIN_FORWARD_DAYS,
+  isValidDateKey,
+  daysInMonth,
+  toDateKey,
+  // 校历
+  normalizeCalendar,
+  eventsOn,
+  weekOf,
+  weekInfoOf,
+  isInTerm,
+  periodKindOf,
+  monthMarks,
+  currentTerm,
+  vacationOn,
+  toDateKeyLoose,
+  DAY_BREAK_WORDS,
+  DAY_EXAM_WORDS,
+  WEEK_EXAM_WORDS,
+  // 课表（导入不受节假日影响，见 schedule.js 顶部说明）
+  normalizeSchedule,
+  courseKey,
+  sessionsOn,
+  datesWithSessions,
+  upcoming,
+  weekView,
+  calendarWeekday,
 };

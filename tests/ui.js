@@ -261,7 +261,7 @@ async function main() {
     const shot = await cmd('Page.captureScreenshot', { format: 'png' });
     const docsDir = path.join(OUT, '..', 'docs');
     fs.mkdirSync(docsDir, { recursive: true });
-    const file = path.join(docsDir, 'screenshot-graph.png');
+    const file = path.join(docsDir, 'screenshot-ui.png');
     fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
     check('截图成功', fs.statSync(file).size > 10000, `${fs.statSync(file).size} bytes`);
   } catch (e) {

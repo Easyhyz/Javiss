@@ -48,8 +48,9 @@ node start.js --help         # 显示帮助
 
 ```bash
 node packages/kg-extract/src/run.js   # 从 PDF 重新抽取图谱数据
+node tools/pdf-to-schedule.js a.pdf infra/seed/school/calendar.json infra/seed/school/schedule.json  # 课表 PDF → JSON
 node apps/api/src/server.js           # 只启动服务（不做检查、不开浏览器）
-node tests/run-all.js                 # 跑全部测试（137 项）
+node tests/run-all.js                 # 跑全部测试
 ```
 
 一键跑全部测试：
@@ -58,7 +59,7 @@ node tests/run-all.js                 # 跑全部测试（137 项）
 node tests/run-all.js
 ```
 
-覆盖：抽取流水线 → 67 项单元测试 → 47 项 API 测试 → 23 项前端渲染测试 → 布局重叠检测 → 真实渲染重叠检测。
+覆盖：抽取流水线 → 67 项单元测试 → 55 项 API 测试 → 前端渲染测试 → 布局重叠检测 → 真实渲染重叠检测 → 日历/天气/备忘 → 校历/课表 → 灵动岛真实渲染 → 跨年/跨月回归。
 
 ---
 
@@ -73,7 +74,7 @@ node tests/run-all.js
 
 ![培养计划知识图谱界面](docs/screenshot-graph.png)
 
-> 截图由 `tests/ui.js` 在真实无头 Chrome 中自动捕获，反映的是实际渲染结果，不是设计稿。
+> 截图由 `tests/shot.js` 在真实无头 Chrome 中自动捕获，反映的是实际渲染结果，不是设计稿。
 
 ---
 
@@ -275,13 +276,19 @@ packages/
 │   ├── layout.js               学期驱动分层布局
 │   ├── graph.js                先修闭包 / 后继 / 环检测 / 阻塞分析
 │   ├── gap.js                  缺口计算
+│   ├── calendar.js             月历网格（含"至少显示到七天后"的补齐）
+│   ├── school-calendar.js      校历：教学周 / 假期 / 考试判定
+│   ├── schedule.js             课表：按日期查课、周视图、假期冲突检测
 │   └── index.js
 ├── kg-extract/                 抽取流水线（离线工具）
-│   ├── pdf-text.js             零依赖 PDF 文本抽取
+│   ├── pdf-text.js             零依赖 PDF 文本抽取（含按坐标抽取，供课表用）
 │   ├── parse-plan.js           解析 + 学分修复 + 守恒校验
 │   └── run.js
 └── providers/
-    ├── paths.js
+    ├── paths.js                路径集中管理（全部可用环境变量覆盖）
+    ├── weather.js              Open-Meteo 天气（失败降级）
+    ├── memo-store.js           备忘录（原子写）
+    ├── school-loader.js        校历/课表加载（失败降级）
     └── mock/mock-provider.js   P2 数据唯一来源
 
 apps/
@@ -290,18 +297,116 @@ apps/
 
 infra/seed/
 ├── plan/zstu-2024-0809/        抽取产物
+├── school/calendar.json        学年校历（公开信息，已入库）
+├── school/schedule.json        课表（已匿名化，已入库）
 └── mock/students.json          演示身份配置
+
+tools/
+├── pdf-to-schedule.js          课表 PDF → JSON（离线转换，运行时只读 JSON）
+└── check-calendar.js           校历检查（给管理员用，逐条报出看不懂的记录）
 
 tests/
 ├── unit.js                     67 项单元测试
-├── e2e.js                      47 项 API 测试
+├── e2e.js                      55 项 API 测试
 ├── ui.js                       23 项前端渲染/交互测试（CDP 驱动）
 ├── ui-harness.js               页面内自检脚本
+├── calendar.js                 日历 / 天气 / 备忘
+├── island.js                   灵动岛真实渲染（CDP 驱动）
+├── crossyear.js                跨年 / 跨月回归
+├── school.js                   校历 / 课表
 └── run-all.js                  一键运行
 
 docs/
 └── screenshot-graph.png        自动化测试捕获的界面截图
 ```
+
+### 校历与课表：路径可配置
+
+两者都是**附加信息**，缺失或损坏只会降级（界面上少一块），绝不影响主图谱与日历。
+
+| 用途 | 环境变量 | 默认路径（运行时读取，已匿名化，入库） |
+|---|---|---|
+| 校历 | `JAVIS_CALENDAR_PATH` | `infra/seed/school/calendar.json` |
+| 课表 | `JAVIS_SCHEDULE_PATH` | `infra/seed/school/schedule.json` |
+| 备忘 | `JAVIS_MEMOS_PATH` | `infra/seed/mock/memos.json` |
+
+```bash
+# 换学年 / 换学校 / 把文件放外部盘，只改环境变量即可
+set JAVIS_CALENDAR_PATH=D:\my\2027-2028校历.json
+set JAVIS_SCHEDULE_PATH=D:\my\我的课表.json
+node start.js
+```
+
+### `data/` 放原始素材，`infra/seed/` 放运行时数据
+
+沿用 `data/培养计划/` 的既有做法：`data/` 下只存**原始素材**，
+程序运行时不读它；解析/转换后的产物放 `infra/seed/`，才是运行时数据。
+
+| 原始素材（本地留档） | 运行时数据（程序读取） |
+|---|---|
+| `data/培养计划/2024智能科学与技术.pdf` | `infra/seed/plan/zstu-2024-0809/extracted.fixed.json` |
+| `data/校历/2026-2027学年校历.json` | `infra/seed/school/calendar.json` |
+| `data/个人课表/（课表）.pdf` | `infra/seed/school/schedule.json` |
+
+**`data/个人课表/` 已被 `.gitignore` 排除**：教务导出的课表 PDF 含**姓名与学号**，
+属个人信息，不入库（可用 `git add -n data/个人课表/` 自行确认）。
+`data/校历/` 不含个人信息，正常入库。
+
+原始素材换成新文件后，重新生成运行时数据：
+
+```bash
+# 课表 PDF 的文件名通常带姓名（教务导出如此）；该目录已被 git 忽略，不影响入库
+node tools/pdf-to-schedule.js "data/个人课表/你的课表.pdf" \
+     "data/校历/2026-2027学年校历.json" infra/seed/school/schedule.json
+node tools/check-calendar.js    # 校历若有改动，跑一次确认没问题
+```
+
+转换脚本会把文件名里的姓名自动脱敏（`姓名(学期)课表.pdf` → `(学期)课表.pdf`），
+且**不写入姓名与学号**，所以生成的 `schedule.json` 可直接入库。
+
+### 课表与节假日的关系
+
+**课表导入不受节假日影响**。课表按周次机械展开（"1-16 周的周一第 3-4 节"就是 16 次），
+假期那天有课就照常显示 —— 教务课表本身也是这么排的，调休补课由教务另行通知。
+节假日只在校历一侧体现：日历上把该日标成假期底色，点开也能看到"国庆节放假"这类事件。
+
+### 两者的格式要求不一样（重要）
+
+| | 课表 | 校历 |
+|---|---|---|
+| 格式 | **可以确定** —— 只会是教务导出模板那一种 | **无法保证** —— 可能手工维护、换学年、换学校、从 Excel 另存 |
+| 应对 | 解析脚本贴着那一份格式写，不过度泛化 | 宽容接受多种写法，并把看不懂的**报出来** |
+| 工具 | `tools/pdf-to-schedule.js` | `tools/check-calendar.js` |
+
+校历解析支持的写法变体：学期名 `term_name`/`name`/`term`，
+事件数组 `general_events`/`events`，事件内容 `content`/`text`/`title`，
+周次 `weeks`/`week_list`，周号 `week_no`/`week`/`no`，
+日期 `2026-09-10` / `2026/9/10` / `2026.9.10` / `2026年9月10日` / `20260910`，
+顶层也可以不带 `terms` 直接给一个学期对象。
+
+**改完校历请跑一次检查**（管理员用，退出码 0 表示没问题、1 表示有待处理项）：
+
+```bash
+node tools/check-calendar.js                    # 检查默认校历
+node tools/check-calendar.js D:\my\校历.json     # 检查指定文件
+```
+
+它会列出学期、周次、推出的假期区间、几个关键日期的判定结果，
+并把每条看不懂的记录**连位置一起**报出来（如"`[坏学期] 事件日期无法识别：…"）。
+之所以坚持"报出来"而不是静默跳过：日历上少一个假期是**没人会发现**的那种错误。
+
+**运行时只读 JSON**。教务导出的是 PDF，需先用转换脚本转一次：
+
+```bash
+node tools/pdf-to-schedule.js 课表.pdf infra/seed/school/calendar.json infra/seed/school/schedule.json
+```
+
+之所以分成"离线转换 + 运行时读 JSON"两步，而不是运行时直接解析 PDF：
+课表的"星期几"只存在于 PDF 坐标里（各列文字被顺序拼接，行结构会丢失），
+解析规则与具体排版强耦合。转成 JSON 后，换 PDF 排版不会影响已经跑起来的数据，
+转换脚本也能单独调试。脚本**不写入姓名与学号**（连文件名里的姓名也会脱敏），
+所以产物可以直接入库。
+
 
 ### 为什么 `kg-core` 是独立的纯函数包
 
@@ -328,7 +433,7 @@ docs/
 ## 接口示例
 
 ```bash
-# 静态图（注意 ETag 与强缓存头）
+# 静态图（ETag 含内容哈希）
 curl -i http://127.0.0.1:8787/api/plans/zstu-2024-0809/graph
 
 # 动态状态（no-store，稀疏）
@@ -339,7 +444,105 @@ curl http://127.0.0.1:8787/api/students/demo-warning/gap
 
 # 先修链
 curl http://127.0.0.1:8787/api/students/demo-junior/prereq/62612
+
+# 月历（含每日课程/校历标记，前端只渲染）
+curl "http://127.0.0.1:8787/api/calendar?year=2026&month=9"
+
+# 某一天的课程 + 校历事件 + 教学周 + 备忘
+curl "http://127.0.0.1:8787/api/day?date=2026-09-14"
 ```
+
+`/api/calendar` 的每个格子带 `hasCourse` / `courseCount` / `weekNo` / `periodKind` / `eventBrief`，
+月视图靠这些字段就能画完；点到某一天时才请求 `/api/day` 取完整课程列表 ——
+把完整列表铺满 42 个格子会让月视图响应体积膨胀十几倍。
+
+`periodKind` 取值为 `term`（教学周）/ `exam`（复习考试）/ `break`（假期）/ `null`（不在学期内）。
+两个端点对**同一天**的 `periodKind` 保证一致（有回归测试守着）。
+
+---
+
+## 改了代码但页面没变？看这里
+
+这是本项目排查频率最高的问题，**90% 的情况不是代码错了，而是你连的是旧服务 / 浏览器缓存了旧数据**。
+
+### 症状
+
+- 课程名不显示
+- 节点仍然挤在一起（和改之前一模一样）
+- 页面上的汇总数字是对的，但图谱看起来是旧版
+
+### 原因
+
+同时存在过三件事：
+
+1. **旧服务进程还在跑**。之前打开的 `start.bat` 窗口没关，服务仍占着 8787 端口。
+2. **浏览器缓存了旧图谱响应**。`max-age=86400` 意味着 24 小时内浏览器**根本不会发请求**，只改 ETag 根本救不了 —— 它连校验都不会做。
+3. **图谱接口 URL 没变**。即使 HTML 和 JS 都重新拉了，`/api/plans/.../graph` 还是同一个 URL，继续命中旧缓存。
+
+### 现已修复
+
+| 问题 | 修复 |
+|---|---|
+| 图谱响应被缓存 24h | `Cache-Control` 改为 `public, max-age=0, must-revalidate`（每次校验，命中 ETag 返回 304，几乎零成本） |
+| 图谱 URL 不变 | HTML 注入 `build-id`，前端给图谱请求加 `?v=<buildId>`，缓存键随构建变化 |
+| 前端 API 仍可能读缓存 | `fetch` 显式 `cache: 'no-store'` |
+| ETag 不反映代码变化 | ETag 改为 `planId-version-内容哈希`，任何字段变化都会让缓存失效 |
+| 前端 JS 被缓存 | HTML 内联注入 `/app.js?v=<buildId>`、`/styles.css?v=<buildId>` |
+| 旧实例静默占用端口 | `start.js` 会识别出是旧实例并**明确报错提示**，而不是悄悄换端口 |
+
+### 现在的表现
+
+占用端口时，`start.js` 会直接告诉你：
+
+```
+[警告] 端口 8787 已被一个正在运行的旧实例占用
+       该实例加载的计划: zstu-2024-0809
+
+这通常是因为之前打开的窗口没有关闭。请二选一：
+  1) 关闭之前运行 start.bat 的那个黑色窗口，然后重新运行本脚本
+  2) 保留旧实例，改用其他端口：node start.js --port 8788
+
+注意：直接刷新浏览器不会加载到新代码，必须重启服务。
+```
+
+### 正确重启流程
+
+```
+1. 关掉之前运行 start.bat 的黑色窗口（或 Ctrl+C）
+2. 确认没有残留 node 进程：
+     netstat -ano | findstr :8787
+3. 重新运行 start.bat
+4. 浏览器按 Ctrl+F5 强制刷新一次
+```
+
+### 确认自己连的是哪个版本
+
+```bash
+curl http://127.0.0.1:8787/api/health
+# { "ok": true, "plan": "...", "buildId": "mxoxlkhq", ... }
+```
+
+`buildId` 每次启动都不同。如果它没变，说明服务没重启。
+
+页面源码里也能看：
+
+```html
+<meta name="build-id" content="mxoxlkhq">
+<script src="/app.js?v=mxoxlkhq"></script>
+```
+
+### 手动兜底
+
+```bash
+# Windows：找出并结束占用 8787 的进程
+netstat -ano | findstr :8787
+taskkill /PID <上面的PID> /F
+
+# 然后重新启动
+start.bat
+```
+
+浏览器端按 `Ctrl+F5` 强制刷新。
 
 ---
 

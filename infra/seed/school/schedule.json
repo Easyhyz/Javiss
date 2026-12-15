@@ -1,0 +1,2857 @@
+{
+  "title": "2026-2027学年第1学期",
+  "term": "2026-2027第一学期",
+  "note": "由 tools/pdf-to-schedule.js 从教务课表 PDF 生成；换课表请重跑该脚本。",
+  "anonymized": true,
+  "source": {
+    "pdf": "(2026-2027-1)课表.pdf",
+    "calendar": "calendar.json"
+  },
+  "detected": {
+    "weekdayHeaders": 7,
+    "headerOffset": 28.92,
+    "courseCount": 12,
+    "sessionCount": 158,
+    "pageCount": 2
+  },
+  "courses": [
+    {
+      "name": "大学生就业指导",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 1,
+      "periods": [
+        1,
+        2
+      ],
+      "weeks": {
+        "from": 9,
+        "to": 12,
+        "raw": "9-12周"
+      },
+      "campus": "下沙校区",
+      "location": "2-S243",
+      "teacher": "沈祯,陆昳琴",
+      "classId": "(2026-2027-1)-04510-38",
+      "credits": null,
+      "hours": "讲课:8,实验:14",
+      "raw": "大学生就业指导★(1-2节)9-12周/校区:下沙校区/场地:2-S243/教师:沈祯,陆昳琴/教学班:(2026-2027-1)-04510-38/教学班组成:智能科学与技术24(1);智能科学与技术24(2);智能科学与技术24(3)/考核方式:未安排/选课备注:/课程学时组成:讲课:8,实验:14/周学时:2/总学时:8/"
+    },
+    {
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 1,
+      "periods": [
+        3,
+        4
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "2-N130",
+      "teacher": "张巧灵,马汉杰",
+      "classId": "(2026-2027-1)-58163-01",
+      "credits": null,
+      "hours": "讲课:24,实验:8",
+      "raw": "音视频信号处理★(3-4节)1-16周/校区:下沙校区/场地:2-N130/教师:张巧灵,马汉杰/教学班:(2026-2027-1)-58163-01/教学班组成:智能科学与技术(留学生)24(1);智能科学与技术24(1);智能科学与技术24(2);智能科学与技术24(3)/考核方式:未安排/选课备注:/课程学时组成:讲课:24,实验:8/周学时:2/总学时:32/"
+    },
+    {
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 1,
+      "periods": [
+        6,
+        7
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "2-N124",
+      "teacher": "张蔚,郑尚菲",
+      "classId": "(2026-2027-1)-58074-01",
+      "credits": null,
+      "hours": "讲课:24,实验:8",
+      "raw": "知识图谱与认知智能★(6-7节)1-16周/校区:下沙校区/场地:2-N124/教师:张蔚,郑尚菲/教学班:(2026-2027-1)-58074-01/教学班组成:智能科学与技术(留学生)24(1);智能科学与技术24(1);智能科学与技术24(2);智能科学与技术24(3)/考核方式:未安排/选课备注:/课程学时组成:讲课:24,实验:8/周学时:2/总学时:32/"
+    },
+    {
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 1,
+      "periods": [
+        8,
+        9
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "2-N318",
+      "teacher": "马啸",
+      "classId": "(2026-2027-1)-58150-01",
+      "credits": null,
+      "hours": "讲课:24,实验:8",
+      "raw": "软件工程与测试★(8-9节)1-16周/校区:下沙校区/场地:2-N318/教师:马啸/教学班:(2026-2027-1)-58150-01/教学班组成:智能科学与技术24(1);智能科学与技术24(2);智能科学与技术24(3)/考核方式:未安排/选课备注:/课程学时组成:讲课:24,实验:8/周学时:2/总学时:32/"
+    },
+    {
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 2,
+      "periods": [
+        3,
+        4
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "2-S230",
+      "teacher": "高歌",
+      "classId": "(2026-2027-1)-73014-02",
+      "credits": null,
+      "hours": "讲课:32",
+      "raw": "口语与写作★(3-4节)1-16周/校区:下沙校区/场地:2-S230/教师:高歌/教学班:(2026-2027-1)-73014-02/教学班组成:2025/考核方式:未安排/选课备注:/课程学时组成:讲课:32/周学时:2/总学时:32/"
+    },
+    {
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 2,
+      "periods": [
+        6,
+        7
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "体育馆三楼羽毛球房",
+      "teacher": "张敏青",
+      "classId": "(2026-2027-1)-03614-05",
+      "credits": null,
+      "hours": "讲课:32",
+      "raw": "排球(初级)★(6-7节)1-16周/校区:下沙校区/场地:体育馆三楼羽毛球房/教师:张敏青/教学班:(2026-2027-1)-03614-05/教学班组成:无/考核方式:未安排/选课备注:/课程学时组成:讲课:32/周学时:2/总学时:32/"
+    },
+    {
+      "name": "身体素质课1",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "weekday": 2,
+      "periods": [
+        8,
+        9
+      ],
+      "weeks": {
+        "from": 7,
+        "to": 10,
+        "raw": "7-10周"
+      },
+      "campus": "下沙校区",
+      "location": "北田径场",
+      "teacher": "唐晓彤",
+      "classId": "(2026-2027-1)-03509-0107",
+      "credits": null,
+      "hours": "实践:8",
+      "raw": "身体素质课1●(8-9节)7-10周/校区:下沙校区/场地:北田径场/教师:唐晓彤/教学班:(2026-2027-1)-03509-0107/教学班组成:无/考核方式:未安排/选课备注:/课程学时组成:实践:8/周学时:8/总学时:8/"
+    },
+    {
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 2,
+      "periods": [
+        10,
+        12
+      ],
+      "weeks": {
+        "from": 2,
+        "to": 12,
+        "raw": "2-12周"
+      },
+      "campus": "下沙校区",
+      "location": "2-N319",
+      "teacher": "杨小婷",
+      "classId": "(2026-2027-1)-76413-09",
+      "credits": null,
+      "hours": "讲课:32",
+      "raw": "中华民族共同体概论★(10-12节)2-12周/校区:下沙校区/场地:2-N319/教师:杨小婷/教学班:(2026-2027-1)-76413-09/教学班组成:无/考核方式:未安排/选课备注:“四史”课/课程学时组成:讲课:32/周学时:3/总学时:33/"
+    },
+    {
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 4,
+      "periods": [
+        3,
+        4
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "2-N118",
+      "teacher": "黄海,胡洁",
+      "classId": "(2026-2027-1)-58056-01",
+      "credits": null,
+      "hours": "讲课:32",
+      "raw": "操作系统★(3-4节)1-16周/校区:下沙校区/场地:2-N118/教师:黄海,胡洁/教学班:(2026-2027-1)-58056-01/教学班组成:智能科学与技术(留学生)24(1);智能科学与技术24(1);智能科学与技术24(2);智能科学与技术24(3)/考核方式:未安排/选课备注:/课程学时组成:讲课:32/周学时:2/总学时:32/"
+    },
+    {
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 4,
+      "periods": [
+        6,
+        7
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "3-N211",
+      "teacher": "张浩文",
+      "classId": "(2026-2027-1)-58113-01",
+      "credits": null,
+      "hours": "讲课:24,实验:8",
+      "raw": "数据信息安全★(6-7节)1-16周/校区:下沙校区/场地:3-N211/教师:张浩文/教学班:(2026-2027-1)-58113-01/教学班组成:智能科学与技术(留学生)24(1);智能科学与技术24(1);智能科学与技术24(2);智能科学与技术24(3)/考核方式:未安排/选课备注:/课程学时组成:讲课:24,实验:8/周学时:2/总学时:32/"
+    },
+    {
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 4,
+      "periods": [
+        10,
+        12
+      ],
+      "weeks": {
+        "from": 2,
+        "to": 12,
+        "raw": "2-12周"
+      },
+      "campus": "下沙校区",
+      "location": "3-N207",
+      "teacher": "魏静",
+      "classId": "(2026-2027-1)-79405-02",
+      "credits": null,
+      "hours": "讲课:32,实验:6",
+      "raw": "幸福学之运用★(10-12节)2-12周/校区:下沙校区/场地:3-N207/教师:魏静/教学班:(2026-2027-1)-79405-02/教学班组成:无/考核方式:未安排/选课备注:/课程学时组成:讲课:32,实验:6/周学时:3/总学时:33/"
+    },
+    {
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "weekday": 5,
+      "periods": [
+        3,
+        5
+      ],
+      "weeks": {
+        "from": 1,
+        "to": 16,
+        "raw": "1-16周"
+      },
+      "campus": "下沙校区",
+      "location": "2-S135",
+      "teacher": "马青青",
+      "classId": "(2026-2027-1)-74523-31",
+      "credits": null,
+      "hours": "讲课:40,实验:8",
+      "raw": "毛泽东思想和中国特色社会主义理论体系概论★(3-5节)1-16周/校区:下沙校区/场地:2-S135/教师:马青青/教学班:(2026-2027-1)-74523-31/教学班组成:2025/考核方式:未安排/选课备注:/课程学时组成:讲课:40,实验:8/周学时:3/总学时:48/"
+    }
+  ],
+  "sessions": [
+    {
+      "date": "2026-09-14",
+      "week": 1,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-09-14",
+      "week": 1,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-09-14",
+      "week": 1,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-09-15",
+      "week": 1,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-09-15",
+      "week": 1,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-09-17",
+      "week": 1,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-09-17",
+      "week": 1,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-09-18",
+      "week": 1,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-09-21",
+      "week": 2,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-09-21",
+      "week": 2,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-09-21",
+      "week": 2,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-09-22",
+      "week": 2,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-09-22",
+      "week": 2,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-09-22",
+      "week": 2,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-09-24",
+      "week": 2,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-09-24",
+      "week": 2,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-09-24",
+      "week": 2,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-09-25",
+      "week": 2,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-09-28",
+      "week": 3,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-09-28",
+      "week": 3,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-09-28",
+      "week": 3,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-09-29",
+      "week": 3,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-09-29",
+      "week": 3,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-09-29",
+      "week": 3,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-10-01",
+      "week": 3,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-10-01",
+      "week": 3,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-10-01",
+      "week": 3,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-10-02",
+      "week": 3,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-10-05",
+      "week": 4,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-10-05",
+      "week": 4,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-10-05",
+      "week": 4,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-10-06",
+      "week": 4,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-10-06",
+      "week": 4,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-10-06",
+      "week": 4,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-10-08",
+      "week": 4,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-10-08",
+      "week": 4,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-10-08",
+      "week": 4,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-10-09",
+      "week": 4,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-10-12",
+      "week": 5,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-10-12",
+      "week": 5,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-10-12",
+      "week": 5,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-10-13",
+      "week": 5,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-10-13",
+      "week": 5,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-10-13",
+      "week": 5,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-10-15",
+      "week": 5,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-10-15",
+      "week": 5,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-10-15",
+      "week": 5,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-10-16",
+      "week": 5,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-10-19",
+      "week": 6,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-10-19",
+      "week": 6,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-10-19",
+      "week": 6,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-10-20",
+      "week": 6,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-10-20",
+      "week": 6,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-10-20",
+      "week": 6,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-10-22",
+      "week": 6,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-10-22",
+      "week": 6,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-10-22",
+      "week": 6,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-10-23",
+      "week": 6,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-10-26",
+      "week": 7,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-10-26",
+      "week": 7,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-10-26",
+      "week": 7,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-10-27",
+      "week": 7,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-10-27",
+      "week": 7,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-10-27",
+      "week": 7,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "身体素质课1",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "唐晓彤",
+      "location": "北田径场",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03509-0107"
+    },
+    {
+      "date": "2026-10-27",
+      "week": 7,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-10-29",
+      "week": 7,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-10-29",
+      "week": 7,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-10-29",
+      "week": 7,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-10-30",
+      "week": 7,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-11-02",
+      "week": 8,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-11-02",
+      "week": 8,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-11-02",
+      "week": 8,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-11-03",
+      "week": 8,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-11-03",
+      "week": 8,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-11-03",
+      "week": 8,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "身体素质课1",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "唐晓彤",
+      "location": "北田径场",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03509-0107"
+    },
+    {
+      "date": "2026-11-03",
+      "week": 8,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-11-05",
+      "week": 8,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-11-05",
+      "week": 8,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-11-05",
+      "week": 8,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-11-06",
+      "week": 8,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-11-09",
+      "week": 9,
+      "periods": [
+        1,
+        2
+      ],
+      "name": "大学生就业指导",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "沈祯,陆昳琴",
+      "location": "2-S243",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-04510-38"
+    },
+    {
+      "date": "2026-11-09",
+      "week": 9,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-11-09",
+      "week": 9,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-11-09",
+      "week": 9,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-11-10",
+      "week": 9,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-11-10",
+      "week": 9,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-11-10",
+      "week": 9,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "身体素质课1",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "唐晓彤",
+      "location": "北田径场",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03509-0107"
+    },
+    {
+      "date": "2026-11-10",
+      "week": 9,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-11-12",
+      "week": 9,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-11-12",
+      "week": 9,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-11-12",
+      "week": 9,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-11-13",
+      "week": 9,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-11-16",
+      "week": 10,
+      "periods": [
+        1,
+        2
+      ],
+      "name": "大学生就业指导",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "沈祯,陆昳琴",
+      "location": "2-S243",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-04510-38"
+    },
+    {
+      "date": "2026-11-16",
+      "week": 10,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-11-16",
+      "week": 10,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-11-16",
+      "week": 10,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-11-17",
+      "week": 10,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-11-17",
+      "week": 10,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-11-17",
+      "week": 10,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "身体素质课1",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "唐晓彤",
+      "location": "北田径场",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03509-0107"
+    },
+    {
+      "date": "2026-11-17",
+      "week": 10,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-11-19",
+      "week": 10,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-11-19",
+      "week": 10,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-11-19",
+      "week": 10,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-11-20",
+      "week": 10,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-11-23",
+      "week": 11,
+      "periods": [
+        1,
+        2
+      ],
+      "name": "大学生就业指导",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "沈祯,陆昳琴",
+      "location": "2-S243",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-04510-38"
+    },
+    {
+      "date": "2026-11-23",
+      "week": 11,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-11-23",
+      "week": 11,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-11-23",
+      "week": 11,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-11-24",
+      "week": 11,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-11-24",
+      "week": 11,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-11-24",
+      "week": 11,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-11-26",
+      "week": 11,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-11-26",
+      "week": 11,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-11-26",
+      "week": 11,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-11-27",
+      "week": 11,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-11-30",
+      "week": 12,
+      "periods": [
+        1,
+        2
+      ],
+      "name": "大学生就业指导",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "沈祯,陆昳琴",
+      "location": "2-S243",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-04510-38"
+    },
+    {
+      "date": "2026-11-30",
+      "week": 12,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-11-30",
+      "week": 12,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-11-30",
+      "week": 12,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-12-01",
+      "week": 12,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-12-01",
+      "week": 12,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-12-01",
+      "week": 12,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "中华民族共同体概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "杨小婷",
+      "location": "2-N319",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-76413-09"
+    },
+    {
+      "date": "2026-12-03",
+      "week": 12,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-12-03",
+      "week": 12,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-12-03",
+      "week": 12,
+      "periods": [
+        10,
+        12
+      ],
+      "name": "幸福学之运用",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "魏静",
+      "location": "3-N207",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-79405-02"
+    },
+    {
+      "date": "2026-12-04",
+      "week": 12,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-12-07",
+      "week": 13,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-12-07",
+      "week": 13,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-12-07",
+      "week": 13,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-12-08",
+      "week": 13,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-12-08",
+      "week": 13,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-12-10",
+      "week": 13,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-12-10",
+      "week": 13,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-12-11",
+      "week": 13,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-12-14",
+      "week": 14,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-12-14",
+      "week": 14,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-12-14",
+      "week": 14,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-12-15",
+      "week": 14,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-12-15",
+      "week": 14,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-12-17",
+      "week": 14,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-12-17",
+      "week": 14,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-12-18",
+      "week": 14,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-12-21",
+      "week": 15,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-12-21",
+      "week": 15,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-12-21",
+      "week": 15,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-12-22",
+      "week": 15,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-12-22",
+      "week": 15,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-12-24",
+      "week": 15,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-12-24",
+      "week": 15,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2026-12-25",
+      "week": 15,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    },
+    {
+      "date": "2026-12-28",
+      "week": 16,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "音视频信号处理",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张巧灵,马汉杰",
+      "location": "2-N130",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58163-01"
+    },
+    {
+      "date": "2026-12-28",
+      "week": 16,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "知识图谱与认知智能",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张蔚,郑尚菲",
+      "location": "2-N124",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58074-01"
+    },
+    {
+      "date": "2026-12-28",
+      "week": 16,
+      "periods": [
+        8,
+        9
+      ],
+      "name": "软件工程与测试",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马啸",
+      "location": "2-N318",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58150-01"
+    },
+    {
+      "date": "2026-12-29",
+      "week": 16,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "口语与写作",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "高歌",
+      "location": "2-S230",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-73014-02"
+    },
+    {
+      "date": "2026-12-29",
+      "week": 16,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "排球(初级)",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张敏青",
+      "location": "体育馆三楼羽毛球房",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-03614-05"
+    },
+    {
+      "date": "2026-12-31",
+      "week": 16,
+      "periods": [
+        3,
+        4
+      ],
+      "name": "操作系统",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "黄海,胡洁",
+      "location": "2-N118",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58056-01"
+    },
+    {
+      "date": "2026-12-31",
+      "week": 16,
+      "periods": [
+        6,
+        7
+      ],
+      "name": "数据信息安全",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "张浩文",
+      "location": "3-N211",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-58113-01"
+    },
+    {
+      "date": "2027-01-01",
+      "week": 16,
+      "periods": [
+        3,
+        5
+      ],
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "kind": "lecture",
+      "kindLabel": "讲课",
+      "teacher": "马青青",
+      "location": "2-S135",
+      "campus": "下沙校区",
+      "credits": null,
+      "classId": "(2026-2027-1)-74523-31"
+    }
+  ],
+  "intensive": [
+    {
+      "name": "身体素质课1",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "唐晓彤",
+      "weeksCount": 4,
+      "weeks": {
+        "from": 7,
+        "to": 10,
+        "raw": "7-10周"
+      },
+      "location": "无",
+      "note": "按周进行的实践/集中环节，无固定星期"
+    },
+    {
+      "name": "操作系统课程设计",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "胡洁,黄海,张国萍",
+      "weeksCount": 1,
+      "weeks": {
+        "from": 17,
+        "to": 17,
+        "raw": "第17周"
+      },
+      "location": "无",
+      "note": "按周进行的实践/集中环节，无固定星期"
+    },
+    {
+      "name": "深度学习与应用综合实践",
+      "kind": "practice",
+      "kindLabel": "实践",
+      "teacher": "冯杰,肖荣",
+      "weeksCount": 2,
+      "weeks": {
+        "from": 17,
+        "to": 18,
+        "raw": "17-18周"
+      },
+      "location": "无",
+      "note": "按周进行的实践/集中环节，无固定星期"
+    }
+  ]
+}

@@ -24,6 +24,17 @@
     hiddenStates: new Set(),
     selectedId: null,
     colors: {},
+
+    // 灵动岛：折叠态显示天气，展开后是日历 + 当日课程/校历 + 备忘
+    island: {
+      open: false,
+      weather: null,
+      weatherError: null,
+      calendar: null,
+      selectedDate: null, // 选中的日期（Y-MM-DD），默认今天
+      memos: [],         // 选中日期的备忘
+      day: null,         // 选中日期的详情（课程 + 校历事件 + 教学周）
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -38,12 +49,37 @@
   }
 
   async function api(path) {
-    const res = await fetch(path);
+    // cache: 'no-store' —— 图谱数据本身不大（约 100KB），
+    // 但一旦被浏览器缓存成旧坐标，页面就会停在旧布局上，
+    // 所以这里明确不走缓存，每次都向服务要最新数据。
+    const res = await fetch(path, { cache: 'no-store' });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || `HTTP ${res.status}`);
     }
     return res.json();
+  }
+
+  /** 带 body 的请求（备忘的新增/删除） */
+  async function apiSend(path, method, body) {
+    const res = await fetch(path, {
+      method,
+      cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  // 当前服务的构建号（由服务端注入 meta）。
+  // 用途：给图谱接口 URL 加 ?v=，让缓存键随构建变化。
+  // 背景：图谱接口带 max-age=86400，浏览器在有效期内不会重新校验，
+  // 只改 ETag 没用；必须换 URL 才能强制拿到新数据。
+  function buildId() {
+    const m = document.querySelector('meta[name="build-id"]');
+    return m ? m.content : '0';
   }
 
   function showLoading(on) {
@@ -55,11 +91,24 @@
     showLoading(true);
     try {
       const [graph, studentsResp] = await Promise.all([
-        api('/api/plans/zstu-2024-0809/graph'),
+        api(`/api/plans/zstu-2024-0809/graph?v=${encodeURIComponent(buildId())}`),
         api('/api/students'),
       ]);
       state.graph = graph;
       state.students = studentsResp.students;
+
+      // 自检：新版图谱数据每个节点都应带 label（由服务端算好的标签位置）。
+      // 如果拿到的数据缺 label，说明命中了旧缓存或连到了旧服务，
+      // 此时直接告知用户，避免继续对着错位的旧图排查代码。
+      if (graph.nodes && graph.nodes.length && !graph.nodes[0].label) {
+        const warn = document.createElement('div');
+        warn.className = 'stale-warning';
+        warn.innerHTML =
+          '检测到旧缓存数据（缺少标签信息）。请按 <b>Ctrl+F5</b> 强制刷新；' +
+          '若仍无效，说明服务未重启 —— 请关闭旧的 start.bat 窗口后重新运行。';
+        const app = document.getElementById('app');
+        if (app) app.insertBefore(warn, app.firstChild);
+      }
 
       // 填充身份选择器
       const sel = $('studentSelect');
@@ -85,6 +134,10 @@
       // 按钮的初始视觉状态必须与 state 一致，
       // 否则用户看到"未激活"的按钮却已经是开着的，第一次点击会关掉它。
       syncToggleButtons();
+
+      // 灵动岛与图谱互不依赖：天气失败也不该影响图谱加载，
+      // 所以这里并行发起、单独捕获，不放进上面的 Promise.all。
+      initIsland();
 
       await loadStudent(defaultId);
     } catch (err) {
@@ -348,9 +401,18 @@
       // 课程名标签：位置由服务端算好（全局避让），这里只负责画。
       // 标签不再绑在节点 <g> 里，而是放进独立的图层：
       // 这样标签不会被节点的 opacity/transform 影响，也便于统一控制显示。
-      if (n.label) {
-        labelLayer.push({ node: n, label: n.label, state: st });
-      }
+      //
+      // 兜底：若拿到的响应里没有 label 字段（例如浏览器缓存了旧版响应），
+      // 就地算一个"节点正下方"的简单位置，而不是让标签直接消失。
+      // 标签不见比位置不完美更难排查，也比块更影响可用性。
+      const label = n.label || {
+        text: truncate(n.name, 9),
+        x: n.x,
+        y: n.y + (n.r || 8) + 12,
+        anchor: 'middle',
+        leader: false,
+      };
+      labelLayer.push({ node: n, label, state: st });
 
       grp.addEventListener('mouseenter', (ev) => showTooltip(ev, n, st, rec));
       grp.addEventListener('mousemove', moveTooltip);
@@ -675,6 +737,457 @@
       top: Math.max(0, node.y * scaleX - sc.clientHeight / 2),
       behavior: 'smooth',
     });
+  }
+
+  // ============================================================
+  //  灵动岛：折叠态 = 天气胶囊；展开 = 天气 + 10 天预报 + 月历 + 备忘
+  // ============================================================
+
+  const WEEKDAY_CN = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+  function initIsland() {
+    const btn = $('islandBtn');
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleIsland();
+    });
+
+    // 点浮层内部不应收起
+    $('islandPanel').addEventListener('click', (e) => e.stopPropagation());
+
+    // 点外部 / Esc 收起 —— 灵动岛的常见交互预期
+    document.addEventListener('click', () => {
+      if (state.island.open) toggleIsland(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.island.open) toggleIsland(false);
+    });
+
+    $('calPrev').addEventListener('click', () => shiftMonth(-1));
+    $('calNext').addEventListener('click', () => shiftMonth(1));
+    $('calToday').addEventListener('click', () => {
+      const t = state.island.calendar && state.island.calendar.today;
+      if (t) selectDate(t);
+      loadCalendar();
+    });
+    $('memoAdd').addEventListener('click', addMemo);
+    $('memoInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addMemo();
+    });
+
+    loadWeather();
+    loadCalendar();
+  }
+
+  function toggleIsland(force) {
+    const open = force === undefined ? !state.island.open : force;
+    state.island.open = open;
+    $('islandPanel').hidden = !open;
+    // hidden 与 .open 不能同时切换：先移除 hidden 才能让过渡动画生效
+    requestAnimationFrame(() => {
+      $('islandPanel').classList.toggle('open', open);
+    });
+    $('islandBtn').classList.toggle('open', open);
+    $('islandBtn').setAttribute('aria-expanded', String(open));
+    if (open) loadCalendar();
+  }
+
+  // ---------- 天气 ----------
+  async function loadWeather() {
+    try {
+      const w = await api('/api/weather');
+      state.island.weather = w;
+      state.island.weatherError = null;
+    } catch (err) {
+      // 天气是附加信息：失败只降级显示，绝不打断页面
+      state.island.weather = null;
+      state.island.weatherError = err.message;
+    }
+    renderIslandCapsule();
+    renderIslandWeather();
+  }
+
+  /** 折叠态胶囊：天气图标 + 天气 + 温度 */
+  function renderIslandCapsule() {
+    const w = state.island.weather;
+    const dot = $('islandDot');
+    const text = $('islandText');
+    const btn = $('islandBtn');
+
+    if (w && w.ok && w.current) {
+      dot.textContent = w.current.icon;
+      const t = w.current.temperature;
+      text.textContent = `${w.current.text} ${t == null ? '--' : Math.round(t) + '°C'}`;
+      btn.classList.remove('island-degraded');
+      btn.title = `${w.location.name} · 体感 ${w.current.apparentTemperature ?? '--'}°C · 更新于 ${formatTime(w.fetchedAt)}`;
+    } else {
+      dot.textContent = '🌐';
+      text.textContent = '天气不可用';
+      btn.classList.add('island-degraded');
+      btn.title = state.island.weatherError || '天气数据获取失败';
+    }
+  }
+
+  function renderIslandWeather() {
+    const box = $('ipWeather');
+    const w = state.island.weather;
+
+    if (!w || !w.ok || !w.current) {
+      box.innerHTML =
+        `<div class="ip-degraded-note">天气数据暂时获取不到，不影响图谱使用。` +
+        `<br>${esc(state.island.weatherError || w && w.error || '未知原因')}</div>`;
+      $('ipDays').innerHTML = '';
+      return;
+    }
+
+    const c = w.current;
+    box.innerHTML = `
+      <span class="ip-w-icon">${esc(c.icon)}</span>
+      <div class="ip-w-main">
+        <span class="ip-w-temp">${c.temperature == null ? '--' : Math.round(c.temperature) + '°C'}</span>
+        <span class="ip-w-desc">${esc(c.text)} · 体感 ${c.apparentTemperature == null ? '--' : Math.round(c.apparentTemperature) + '°C'}</span>
+      </div>
+      <div class="ip-w-meta">
+        ${esc(w.location.name)}<br>
+        湿度 ${c.humidity == null ? '--' : c.humidity + '%'} · 风 ${c.windSpeed == null ? '--' : c.windSpeed + 'km/h'}<br>
+        ${w.stale ? '⚠️ 缓存数据' : '更新于 ' + formatTime(w.fetchedAt)}
+      </div>`;
+
+    // 未来天气：服务端返回多少天就显示多少天（当前 10 天，满足"至少七天"）
+    const days = $('ipDays');
+    days.innerHTML = '';
+    for (const d of w.daily) {
+      const el = document.createElement('button');
+      el.className = 'ip-day' + (d.date === w.daily[0].date ? ' today' : '');
+      el.type = 'button';
+      el.dataset.date = d.date;
+      const wd = weekdayOf(d.date);
+      el.innerHTML = `
+        <div class="d-week">${wd}</div>
+        <div class="d-icon">${esc(d.icon)}</div>
+        <div class="d-temp">${d.tempMax == null ? '--' : Math.round(d.tempMax) + '°'}</div>
+        <div class="d-min">${d.tempMin == null ? '--' : Math.round(d.tempMin) + '°'}</div>`;
+      el.title = `${d.date} ${d.text}${d.precipProb == null ? '' : ` · 降水概率 ${d.precipProb}%`}`;
+      // 点某天 → 直接跳到日历里那一天，省得用户手动翻找
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectDate(d.date);
+      });
+      days.appendChild(el);
+    }
+  }
+
+  // ---------- 日历 ----------
+  async function loadCalendar(year, month) {
+    const q = year && month ? `?year=${year}&month=${month}` : '';
+    try {
+      const c = await api('/api/calendar' + q);
+      state.island.calendar = c;
+      if (!state.island.selectedDate) state.island.selectedDate = c.today;
+      renderCalendar();
+      await loadMemos();
+      await loadDay();
+    } catch (err) {
+      $('calLabel').textContent = '日历加载失败';
+      console.error(err);
+    }
+  }
+
+  function shiftMonth(delta) {
+    const c = state.island.calendar;
+    if (!c) return;
+    // 边界（跨年）由服务端算好，前端不重复判断
+    const target = delta < 0 ? c.prev : c.next;
+    loadCalendar(target.year, target.month);
+  }
+
+  function renderCalendar() {
+    const c = state.island.calendar;
+    if (!c) return;
+    const g = c.grid;
+
+    $('calLabel').textContent = g.label;
+
+    const wd = $('calWeekdays');
+    wd.innerHTML = '';
+    for (const label of g.weekdayLabels) {
+      const s = document.createElement('span');
+      s.textContent = label;
+      wd.appendChild(s);
+    }
+
+    const memoDates = new Set(c.memoDates || []);
+    const grid = $('calGrid');
+    grid.innerHTML = '';
+    for (const cell of g.cells) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className =
+        'ip-cell' +
+        (cell.inMonth ? '' : ' out') +
+        (cell.isToday ? ' today' : '') +
+        (cell.date === state.island.selectedDate ? ' selected' : '');
+      el.dataset.date = cell.date;
+      // 有校历事件/假期/考试的日子整体加个底色，靠颜色区分"这天特殊"
+      if (cell.periodKind === 'break') el.classList.add('kind-break');
+      else if (cell.periodKind === 'exam') el.classList.add('kind-exam');
+      el.textContent = String(cell.day);
+      el.setAttribute('aria-label', cell.date);
+      if (cell.hasCourse) {
+        // 有课：左侧一条竖线 + 课程数（多于 1 门时显示数字）
+        const bar = document.createElement('span');
+        bar.className = 'cell-course';
+        el.appendChild(bar);
+      }
+      if (memoDates.has(cell.date)) {
+        const dot = document.createElement('span');
+        dot.className = 'cell-dot';
+        el.appendChild(dot);
+      }
+      // 悬停提示：日期 + 教学周 + 课程数 + 校历事件首条
+      const tips = [cell.date];
+      if (cell.weekNo !== null && cell.weekNo !== undefined) tips.push(`第 ${cell.weekNo} 教学周`);
+      if (cell.courseCount) tips.push(`${cell.courseCount} 门课`);
+      if (cell.eventBrief) tips.push(cell.eventBrief);
+      el.title = tips.join(' · ');
+      el.addEventListener('click', () => selectDate(cell.date));
+      grid.appendChild(el);
+    }
+  }
+
+  function selectDate(date) {
+    const c = state.island.calendar;
+    state.island.selectedDate = date;
+
+    // 目标日期不在当前网格里（典型来源：点了跨月的天气条，如 12 月视图里点 1.7），
+    // 必须先把日历翻到该日期所在的月份。
+    // 否则会出现"备忘面板已切到 2027-01-07、日历却仍停在 12 月且没有任何高亮"，
+    // 用户会以为点击没生效 —— 这个不一致是实测复现过的。
+    const inGrid = !!(c && c.grid && c.grid.cells.some((cell) => cell.date === date));
+    if (!inGrid) {
+      const [y, m] = date.split('-').map(Number);
+      loadCalendar(y, m); // 内部会 renderCalendar + loadMemos + loadDay
+      return;
+    }
+
+    renderCalendar();
+    loadMemos();
+    loadDay();
+  }
+
+  // ---------- 备忘录 ----------
+  async function loadMemos() {
+    const date = state.island.selectedDate;
+    if (!date) return;
+    try {
+      const r = await api(`/api/memos?from=${encodeURIComponent(date)}&to=${encodeURIComponent(date)}`);
+      state.island.memos = r.memos || [];
+    } catch (err) {
+      state.island.memos = [];
+      setMemoHint('备忘读取失败：' + err.message, 'error');
+    }
+    renderMemos();
+  }
+
+  // ---------- 当日课程 + 校历事件 ----------
+  // 与月视图分开请求（见服务端 /api/day 的注释）：
+  // 月视图只要"有没有课"，点开某天才需要完整列表。
+  async function loadDay() {
+    const date = state.island.selectedDate;
+    if (!date) return;
+    try {
+      const d = await api(`/api/day?date=${encodeURIComponent(date)}`);
+      state.island.day = d;
+    } catch (err) {
+      // 课程/校历是附加信息，失败不能让备忘也用不了
+      state.island.day = null;
+      console.error(err);
+    }
+    renderDay();
+  }
+
+  function renderDay() {
+    const d = state.island.day;
+    const date = state.island.selectedDate;
+
+    const list = $('dayCourseList');
+    list.innerHTML = '';
+    const sessions = (d && d.sessions) || [];
+
+    if (!sessions.length) {
+      list.innerHTML = '<div class="ip-empty">这一天没有课</div>';
+    } else {
+      for (const s of sessions) {
+        const el = document.createElement('div');
+        el.className = 'ip-course';
+        const time = document.createElement('span');
+        time.className = 'ic-time';
+        time.textContent = s.periodLabel || '';
+        const main = document.createElement('span');
+        main.className = 'ic-main';
+        const nm = document.createElement('span');
+        nm.className = 'ic-name';
+        nm.textContent = s.name; // textContent：课程名来自外部 JSON
+        main.appendChild(nm);
+        const meta = document.createElement('span');
+        meta.className = 'ic-meta';
+        const bits = [];
+        if (s.location) bits.push(s.location);
+        if (s.teacher) bits.push(s.teacher);
+        meta.textContent = bits.join(' · ');
+        main.appendChild(meta);
+        el.appendChild(time);
+        el.appendChild(main);
+        if (s.kind && s.kind !== 'lecture') {
+          const tag = document.createElement('span');
+          tag.className = 'ic-tag ic-tag-' + s.kind;
+          tag.textContent = s.kindLabel;
+          el.appendChild(tag);
+        }
+        list.appendChild(el);
+      }
+    }
+
+    // 标题带上教学周，便于确认"现在是第几周"
+    const wk = d && d.week;
+    $('dayCourseTitle').textContent =
+      wk && wk.numeric !== null && wk.numeric !== undefined
+        ? `当日课程 · 第 ${wk.numeric} 教学周`
+        : '当日课程';
+
+    const evList = $('dayEventList');
+    evList.innerHTML = '';
+    const events = (d && d.events) || [];
+    if (!events.length) {
+      evList.innerHTML = '<div class="ip-empty">这一天没有校历事件</div>';
+    } else {
+      for (const e of events) {
+        const el = document.createElement('div');
+        el.className = 'ip-event';
+        const dot = document.createElement('span');
+        dot.className = 'ie-dot' + (d && d.periodKind ? ' ie-' + d.periodKind : '');
+        const t = document.createElement('span');
+        t.className = 'ie-text';
+        t.textContent = e.content;
+        el.appendChild(dot);
+        el.appendChild(t);
+        evList.appendChild(el);
+      }
+    }
+
+    $('dayEventSec').hidden = false;
+    // 选中的日期本身也要出现在备忘标题里（既有行为，测试依赖）
+    if (date) $('memoTitle').textContent = `${date} 的备忘`;
+  }
+
+  function renderMemos() {
+    const date = state.island.selectedDate;
+    $('memoTitle').textContent = date ? `${date} 的备忘` : '选择日期';
+
+    const list = $('memoList');
+    list.innerHTML = '';
+    const memos = state.island.memos;
+
+    if (!memos.length) {
+      list.innerHTML = '<div class="ip-memo-empty">这一天还没有备忘</div>';
+      return;
+    }
+    for (const m of memos) {
+      const el = document.createElement('div');
+      el.className = 'ip-memo-item';
+      el.dataset.id = m.id;
+      const t = document.createElement('span');
+      t.className = 'mi-text';
+      t.textContent = m.text; // textContent 而非 innerHTML：备忘是用户输入
+      const del = document.createElement('button');
+      del.className = 'mi-del';
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = '删除';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeMemo(m.id);
+      });
+      el.appendChild(t);
+      el.appendChild(del);
+      list.appendChild(el);
+    }
+  }
+
+  async function addMemo() {
+    const input = $('memoInput');
+    const text = input.value.trim();
+    const date = state.island.selectedDate;
+    if (!date) return setMemoHint('请先选择日期', 'error');
+    if (!text) return;
+
+    $('memoAdd').disabled = true;
+    try {
+      await apiSend('/api/memos', 'POST', { date, text });
+      input.value = '';
+      setMemoHint('已添加', 'ok');
+      await loadMemos();
+      // 圆点状态变了，日历要跟着重画
+      await refreshMemoDates();
+    } catch (err) {
+      setMemoHint('添加失败：' + err.message, 'error');
+    } finally {
+      $('memoAdd').disabled = false;
+    }
+  }
+
+  async function removeMemo(id) {
+    const date = state.island.selectedDate;
+    try {
+      await apiSend(`/api/memos/${encodeURIComponent(date)}/${encodeURIComponent(id)}`, 'DELETE');
+      setMemoHint('已删除', 'ok');
+      await loadMemos();
+      await refreshMemoDates();
+    } catch (err) {
+      setMemoHint('删除失败：' + err.message, 'error');
+    }
+  }
+
+  /** 只刷新"哪些日期有备忘"，不重算整月网格 */
+  async function refreshMemoDates() {
+    const c = state.island.calendar;
+    if (!c) return;
+    try {
+      const r = await api(`/api/memos?from=${c.prefill.from}&to=${c.prefill.to}`);
+      const dates = new Set(r.memos.map((m) => m.date));
+      c.memoDates = Array.from(dates);
+      c.memoCount = r.count;
+      renderCalendar();
+    } catch {
+      /* 圆点刷新失败不影响主流程 */
+    }
+  }
+
+  let _hintTimer = null;
+  function setMemoHint(msg, kind) {
+    const el = $('memoHint');
+    el.textContent = msg;
+    el.className = 'ip-memo-hint' + (kind ? ' ' + kind : '');
+    if (_hintTimer) clearTimeout(_hintTimer);
+    _hintTimer = setTimeout(() => {
+      el.textContent = '备忘保存在本机服务端，换浏览器也还在。';
+      el.className = 'ip-memo-hint';
+    }, 2500);
+  }
+
+  // ---------- 日期小工具 ----------
+  /** 'YYYY-MM-DD' → 中文星期。用 UTC 构造避免时区偏移。 */
+  function weekdayOf(dateKey) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const idx = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+    return WEEKDAY_CN[idx];
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '--';
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return '--';
+    return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
   }
 
   // ---------- Tooltip ----------

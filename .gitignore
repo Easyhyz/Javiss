@@ -1,0 +1,13 @@
+# 忽略测试与运行期临时产物
+node_modules/
+data/_*
+docs/_*
+
+# 浏览器 / 编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 运行时日志
+*.log

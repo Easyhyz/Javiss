@@ -1,0 +1,2142 @@
+{
+  "planId": "zstu-2024-0809",
+  "majorName": "智能科学与技术",
+  "grade": 2024,
+  "version": "2024.1",
+  "totalCredits": 166,
+  "modules": [
+    {
+      "key": "通识课",
+      "declaredCredits": 71,
+      "color": "#6366F1"
+    },
+    {
+      "key": "学科（专业）基础课",
+      "declaredCredits": 27,
+      "color": "#0EA5E9"
+    },
+    {
+      "key": "专业课",
+      "declaredCredits": 34,
+      "color": "#F59E0B"
+    },
+    {
+      "key": "实践教学环节",
+      "declaredCredits": 34,
+      "color": "#10B981"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "75005",
+      "kind": "course",
+      "name": "马克思主义基本原理",
+      "credit": 3,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "04507",
+      "kind": "course",
+      "name": "大学生心理健康教育",
+      "credit": 2,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "07522",
+      "kind": "course",
+      "name": "国家安全教育",
+      "credit": 1,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "63522",
+      "kind": "course",
+      "name": "高等数学A1",
+      "credit": 5,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "07506",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "74520",
+      "kind": "course",
+      "name": "中国近现代史纲要",
+      "credit": 3,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "63564",
+      "kind": "course",
+      "name": "线性代数A",
+      "credit": 3,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "73567",
+      "kind": "course",
+      "name": "英语2",
+      "credit": 3,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "77003",
+      "kind": "course",
+      "name": "思想道德与法治",
+      "credit": 3,
+      "semester": 1,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "07507",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 2,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "63519",
+      "kind": "course",
+      "name": "概率论与数理统计A",
+      "credit": 3,
+      "semester": 2,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "63523",
+      "kind": "course",
+      "name": "高等数学A2",
+      "credit": 5,
+      "semester": 2,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "04509",
+      "kind": "course",
+      "name": "大学生生涯规划",
+      "credit": 1,
+      "semester": 2,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "73569",
+      "kind": "course",
+      "name": "英语4",
+      "credit": 3,
+      "semester": 2,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "00997",
+      "kind": "course",
+      "name": "劳动教育",
+      "credit": 1,
+      "semester": 2,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "08503",
+      "kind": "course",
+      "name": "军事理论",
+      "credit": 2,
+      "semester": 3,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "07508",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 3,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "53695",
+      "kind": "course",
+      "name": "创业基础",
+      "credit": 2,
+      "semester": 3,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "74523",
+      "kind": "course",
+      "name": "毛泽东思想和中国特色社会主义理论体系概论",
+      "credit": 3,
+      "semester": 3,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "74522",
+      "kind": "course",
+      "name": "习近平新时代中国特色社会主义思想概论",
+      "credit": 3,
+      "semester": 4,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "07509",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 4,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "04510",
+      "kind": "course",
+      "name": "大学生就业指导",
+      "credit": 1,
+      "semester": 5,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "07510",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 5,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "07511",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 6,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "07512",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 7,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "07513",
+      "kind": "course",
+      "name": "形势与政策",
+      "credit": 0.25,
+      "semester": 8,
+      "module": "通识课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "62725",
+      "kind": "course",
+      "name": "计算机类学科导论",
+      "credit": 1,
+      "semester": 1,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "62611",
+      "kind": "course",
+      "name": "离散数学B",
+      "credit": 3,
+      "semester": 1,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "62500",
+      "kind": "course",
+      "name": "C程序设计",
+      "credit": 5,
+      "semester": 1,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "机试"
+    },
+    {
+      "id": "58094",
+      "kind": "course",
+      "name": "电子电路基础",
+      "credit": 3,
+      "semester": 2,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "58016",
+      "kind": "course",
+      "name": "人工智能基础",
+      "credit": 3,
+      "semester": 2,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "62647",
+      "kind": "course",
+      "name": "数据结构与算法",
+      "credit": 4,
+      "semester": 2,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "58095",
+      "kind": "course",
+      "name": "算法导论与体系结构",
+      "credit": 2,
+      "semester": 3,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "58056",
+      "kind": "course",
+      "name": "操作系统",
+      "credit": 2,
+      "semester": 5,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "62521",
+      "kind": "course",
+      "name": "计算机组成原理",
+      "credit": 4,
+      "semester": 6,
+      "module": "学科（专业）基础课",
+      "nature": "必修课",
+      "examType": "笔试"
+    },
+    {
+      "id": "58142",
+      "kind": "course",
+      "name": "机器学习",
+      "credit": 4,
+      "semester": 3,
+      "module": "专业课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "58159",
+      "kind": "course",
+      "name": "智能科学专题讲座",
+      "credit": 1,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "必修课",
+      "examType": null
+    },
+    {
+      "id": "58058",
+      "kind": "course",
+      "name": "Python程序设计及应用",
+      "credit": 2,
+      "semester": 2,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58144",
+      "kind": "course",
+      "name": "面向对象程序设计",
+      "credit": 2,
+      "semester": 2,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58156",
+      "kind": "course",
+      "name": "信号与信息处理",
+      "credit": 2,
+      "semester": 2,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58072",
+      "kind": "course",
+      "name": "信息论",
+      "credit": 2,
+      "semester": 3,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58101",
+      "kind": "course",
+      "name": "计算机图形学",
+      "credit": 2,
+      "semester": 3,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58006",
+      "kind": "course",
+      "name": "数字图像处理",
+      "credit": 2,
+      "semester": 3,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58112",
+      "kind": "course",
+      "name": "单片机原理及接口技术",
+      "credit": 2,
+      "semester": 3,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58098",
+      "kind": "course",
+      "name": "数据库原理及应用",
+      "credit": 2,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58007",
+      "kind": "course",
+      "name": "计算机网络",
+      "credit": 2,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58162",
+      "kind": "course",
+      "name": "自然语言处理",
+      "credit": 3,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58060",
+      "kind": "course",
+      "name": "智能优化理论",
+      "credit": 2,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58068",
+      "kind": "course",
+      "name": "机器视觉",
+      "credit": 2,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58163",
+      "kind": "course",
+      "name": "音视频信号处理",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58074",
+      "kind": "course",
+      "name": "知识图谱与认知智能",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58148",
+      "kind": "course",
+      "name": "强化学习",
+      "credit": 2,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58071",
+      "kind": "course",
+      "name": "混合现实与智能交互",
+      "credit": 2,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58146",
+      "kind": "course",
+      "name": "嵌入式系统智能应用",
+      "credit": 3,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58130",
+      "kind": "course",
+      "name": "Go语言微服务开发",
+      "credit": 2,
+      "semester": 4,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58158",
+      "kind": "course",
+      "name": "移动应用开发",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58132",
+      "kind": "course",
+      "name": "Web服务开发",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58141",
+      "kind": "course",
+      "name": "机器人与智能控制",
+      "credit": 2,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58059",
+      "kind": "course",
+      "name": "计算方法",
+      "credit": 2,
+      "semester": 3,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58015",
+      "kind": "course",
+      "name": "脑与认知基础",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58134",
+      "kind": "course",
+      "name": "多模态数据挖掘",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58113",
+      "kind": "course",
+      "name": "数据信息安全",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58078",
+      "kind": "course",
+      "name": "大数据实用案例及分析",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58150",
+      "kind": "course",
+      "name": "软件工程与测试",
+      "credit": 2,
+      "semester": 5,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58161",
+      "kind": "course",
+      "name": "智能医学影像",
+      "credit": 2,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58157",
+      "kind": "course",
+      "name": "信息检索技术",
+      "credit": 2,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58155",
+      "kind": "course",
+      "name": "物联网技术",
+      "credit": 2,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58061",
+      "kind": "course",
+      "name": "智能传感技术",
+      "credit": 2,
+      "semester": 6,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58905",
+      "kind": "course",
+      "name": "现代生物信息学*",
+      "credit": 2,
+      "semester": 7,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58903",
+      "kind": "course",
+      "name": "随机过程基础*",
+      "credit": 2,
+      "semester": 7,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "58901",
+      "kind": "course",
+      "name": "软件开发技术*",
+      "credit": 2,
+      "semester": 7,
+      "module": "专业课",
+      "nature": "选修课",
+      "examType": null
+    },
+    {
+      "id": "08504",
+      "kind": "course",
+      "name": "军事技能",
+      "credit": 2,
+      "semester": 1,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58116",
+      "kind": "course",
+      "name": "电子电路基础课程设计",
+      "credit": 1,
+      "semester": 2,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58143",
+      "kind": "course",
+      "name": "计算机高效工具实践",
+      "credit": 1,
+      "semester": 2,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "62612",
+      "kind": "course",
+      "name": "数据结构与算法课程设计",
+      "credit": 1,
+      "semester": 2,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58089",
+      "kind": "course",
+      "name": "认知实习",
+      "credit": 1,
+      "semester": 3,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58114",
+      "kind": "course",
+      "name": "算法导论与体系结构课程设计",
+      "credit": 1,
+      "semester": 3,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58100",
+      "kind": "course",
+      "name": "机器学习课程设计",
+      "credit": 1,
+      "semester": 4,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "04508",
+      "kind": "course",
+      "name": "社会实践",
+      "credit": 1,
+      "semester": 4,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "03509",
+      "kind": "course",
+      "name": "身体素质课1",
+      "credit": 0.5,
+      "semester": 5,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58082",
+      "kind": "course",
+      "name": "操作系统课程设计",
+      "credit": 1,
+      "semester": 5,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "03510",
+      "kind": "course",
+      "name": "身体素质课2",
+      "credit": 0.5,
+      "semester": 6,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58133",
+      "kind": "course",
+      "name": "专业实习",
+      "credit": 2,
+      "semester": 6,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "00998",
+      "kind": "course",
+      "name": "劳动教育实践",
+      "credit": 1,
+      "semester": 7,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58149",
+      "kind": "course",
+      "name": "人工智能综合实践",
+      "credit": 2,
+      "semester": 7,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58042",
+      "kind": "course",
+      "name": "毕业设计(论文)",
+      "credit": 8,
+      "semester": 8,
+      "module": "实践教学环节",
+      "nature": "实践必修",
+      "examType": null
+    },
+    {
+      "id": "58145",
+      "kind": "course",
+      "name": "面向对象程序设计课程设计",
+      "credit": 1,
+      "semester": 2,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58085",
+      "kind": "course",
+      "name": "Python程序设计及应用课程设计",
+      "credit": 1,
+      "semester": 2,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58119",
+      "kind": "course",
+      "name": "单片机原理及接口技术课程设计",
+      "credit": 1,
+      "semester": 3,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58086",
+      "kind": "course",
+      "name": "计算机网络课程设计",
+      "credit": 1,
+      "semester": 4,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58117",
+      "kind": "course",
+      "name": "数据库原理及应用课程设计",
+      "credit": 1,
+      "semester": 4,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58151",
+      "kind": "course",
+      "name": "深度学习与应用综合实践",
+      "credit": 2,
+      "semester": 5,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58152",
+      "kind": "course",
+      "name": "数据仓库与数据挖掘综合实践",
+      "credit": 2,
+      "semester": 6,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58140",
+      "kind": "course",
+      "name": "多媒体处理综合实践",
+      "credit": 2,
+      "semester": 6,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58153",
+      "kind": "course",
+      "name": "图形智能应用综合实践",
+      "credit": 2,
+      "semester": 5,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58147",
+      "kind": "course",
+      "name": "嵌入式智能体综合实践",
+      "credit": 2,
+      "semester": 6,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58154",
+      "kind": "course",
+      "name": "网络智能应用综合实践",
+      "credit": 2,
+      "semester": 6,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "58160",
+      "kind": "course",
+      "name": "智能小车竞赛实践",
+      "credit": 2,
+      "semester": 4,
+      "module": "实践教学环节",
+      "nature": "实践选修",
+      "examType": null
+    },
+    {
+      "id": "req-english-ext",
+      "kind": "requirement",
+      "name": "英语拓展课",
+      "credit": 4,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": 2,
+      "group": null
+    },
+    {
+      "id": "req-pe",
+      "kind": "requirement",
+      "name": "体育",
+      "credit": 4,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": 4,
+      "group": null
+    },
+    {
+      "id": "req-sishi",
+      "kind": "requirement",
+      "name": "“四史”限定性选修课",
+      "credit": 0,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": 1,
+      "group": null
+    },
+    {
+      "id": "req-art",
+      "kind": "requirement",
+      "name": "艺术类限定性选修课",
+      "credit": 0,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": 2,
+      "group": null
+    },
+    {
+      "id": "req-core-nature",
+      "kind": "requirement",
+      "name": "核心通识选修课-自然与人类",
+      "credit": 6,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": null,
+      "group": "core"
+    },
+    {
+      "id": "req-core-econ",
+      "kind": "requirement",
+      "name": "核心通识选修课-经济与社会",
+      "credit": 6,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": null,
+      "group": "core"
+    },
+    {
+      "id": "req-core-art",
+      "kind": "requirement",
+      "name": "核心通识选修课-艺术与创意",
+      "credit": 6,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": null,
+      "group": "core"
+    },
+    {
+      "id": "req-core-culture",
+      "kind": "requirement",
+      "name": "核心通识选修课-文化与文明",
+      "credit": 6,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": null,
+      "group": "core"
+    },
+    {
+      "id": "req-core-innov",
+      "kind": "requirement",
+      "name": "核心通识选修课-创新与创业",
+      "credit": 6,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": null,
+      "group": "core"
+    },
+    {
+      "id": "req-general-elec",
+      "kind": "requirement",
+      "name": "普通通识选修课",
+      "credit": 0,
+      "semester": null,
+      "module": "通识课",
+      "requiredCount": null,
+      "group": null
+    }
+  ],
+  "edges": [
+    {
+      "from": "58094",
+      "fromKind": "course",
+      "to": "58116",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "62612",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58095",
+      "fromKind": "course",
+      "to": "58114",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58100",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58056",
+      "fromKind": "course",
+      "to": "58082",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58144",
+      "fromKind": "course",
+      "to": "58145",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58058",
+      "fromKind": "course",
+      "to": "58085",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58112",
+      "fromKind": "course",
+      "to": "58119",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58007",
+      "fromKind": "course",
+      "to": "58086",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "58098",
+      "fromKind": "course",
+      "to": "58117",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "reason": "课程设计依赖同名理论课"
+    },
+    {
+      "from": "75005",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "04507",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07522",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "63522",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07506",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "74520",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "63564",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "73567",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "77003",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07507",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "63519",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "63523",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "04509",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "73569",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "00997",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "08503",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07508",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "53695",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "74523",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "74522",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07509",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "04510",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07510",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07511",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07512",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "07513",
+      "fromKind": "course",
+      "to": "通识课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "62725",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "62611",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "62500",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58094",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58016",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58095",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58056",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "62521",
+      "fromKind": "course",
+      "to": "学科（专业）基础课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58159",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58058",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58144",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58156",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58072",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58101",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58006",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58112",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58098",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58007",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58162",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58060",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58068",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58163",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58074",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58148",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58071",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58146",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58130",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58158",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58132",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58141",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58059",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58015",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58134",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58113",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58078",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58150",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58161",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58157",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58155",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58061",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58905",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58903",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58901",
+      "fromKind": "course",
+      "to": "专业课",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "08504",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58116",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58143",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "62612",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58089",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58114",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58100",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "04508",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "03509",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58082",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "03510",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58133",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "00998",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58149",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58042",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58145",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58085",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58119",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58086",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58117",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58151",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58152",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58140",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58153",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58147",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58154",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    },
+    {
+      "from": "58160",
+      "fromKind": "course",
+      "to": "实践教学环节",
+      "toKind": "module",
+      "type": "BELONGS_TO",
+      "confidence": 1,
+      "inferred": false
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "report": [
+      {
+        "module": "通识课",
+        "expected": 49,
+        "actual": 49,
+        "ok": true
+      },
+      {
+        "module": "学科（专业）基础课",
+        "expected": 27,
+        "actual": 27,
+        "ok": true
+      },
+      {
+        "module": "专业课",
+        "expected": 5,
+        "actual": 5,
+        "ok": true
+      },
+      {
+        "module": "实践教学环节",
+        "expected": 24,
+        "actual": 24,
+        "ok": true
+      }
+    ]
+  },
+  "stats": {
+    "courseCount": 98,
+    "requirementCount": 10,
+    "nodeCount": 108,
+    "edgeCount": 108,
+    "semesters": {
+      "1": 13,
+      "2": 17,
+      "3": 14,
+      "4": 15,
+      "5": 16,
+      "6": 15,
+      "7": 6,
+      "8": 2
+    }
+  }
+}

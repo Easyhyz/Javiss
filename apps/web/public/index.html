@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>贾维·思 · 培养计划知识图谱</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">贾维·思</span>
+      <span class="sub">培养计划知识图谱</span>
+    </div>
+    <div class="top-actions">
+      <select id="studentSelect" aria-label="切换演示身份"></select>
+      <button id="toggleEdges" class="btn" title="显示/隐藏推导的先修关系">推导关系</button>
+      <button id="toggleLabels" class="btn">课程名</button>
+      <button id="resetView" class="btn">复位</button>
+    </div>
+  </header>
+
+  <!-- 缺口总览（首屏默认视图） -->
+  <section class="summary" id="summary">
+    <div class="summary-main">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" class="ring">
+          <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="ringFg"></circle>
+        </svg>
+        <div class="ring-label">
+          <strong id="summaryPercent">--</strong>
+          <span>完成度</span>
+        </div>
+      </div>
+      <div class="summary-nums">
+        <div class="num-item">
+          <span class="num" id="earnedCredits">--</span>
+          <span class="cap">已修学分</span>
+        </div>
+        <div class="num-item">
+          <span class="num" id="requiredCredits">--</span>
+          <span class="cap">毕业要求</span>
+        </div>
+        <div class="num-item">
+          <span class="num danger" id="failedCount">--</span>
+          <span class="cap">挂科门数</span>
+        </div>
+        <div class="num-item">
+          <span class="num" id="gpaValue">--</span>
+          <span class="cap">加权 GPA</span>
+        </div>
+      </div>
+      <div class="demo-badge" id="demoBadge">演示数据</div>
+    </div>
+    <div class="module-bars" id="moduleBars"></div>
+  </section>
+
+  <!-- 图例 -->
+  <section class="legend" id="legend"></section>
+
+  <!-- 图谱画布 -->
+  <main class="canvas-wrap">
+    <div class="canvas-scroll" id="canvasScroll">
+      <svg id="graph" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div class="tooltip" id="tooltip"></div>
+    <div class="loading" id="loading">加载中…</div>
+  </main>
+
+  <!-- 详情面板 -->
+  <aside class="detail" id="detail" hidden>
+    <button class="detail-close" id="detailClose" aria-label="关闭">×</button>
+    <h3 id="detailTitle"></h3>
+    <div class="detail-meta" id="detailMeta"></div>
+    <div class="detail-body" id="detailBody"></div>
+  </aside>
+
+  <!-- 缺口清单 -->
+  <aside class="gap-panel" id="gapPanel" hidden>
+    <button class="gap-close" id="gapClose" aria-label="关闭">×</button>
+    <h3>我还差什么</h3>
+    <div id="gapContent"></div>
+  </aside>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

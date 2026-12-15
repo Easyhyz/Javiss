@@ -1,0 +1,34 @@
+{
+  "demoStudents": [
+    {
+      "id": "demo-freshman",
+      "label": "大一新生",
+      "subtitle": "刚入学，尚未有成绩",
+      "studentNo": "2024****01",
+      "major": "智能科学与技术",
+      "grade": 2024,
+      "currentSemester": 1,
+      "description": "用于展示图谱的『全部未修』初始形态"
+    },
+    {
+      "id": "demo-junior",
+      "label": "大三在读",
+      "subtitle": "已完成 4 个学期，成绩中上",
+      "studentNo": "2024****27",
+      "major": "智能科学与技术",
+      "grade": 2024,
+      "currentSemester": 5,
+      "description": "最典型的使用者画像，用于展示完整着色效果"
+    },
+    {
+      "id": "demo-warning",
+      "label": "学业预警",
+      "subtitle": "有挂科记录，需要重点关注",
+      "studentNo": "2024****33",
+      "major": "智能科学与技术",
+      "grade": 2024,
+      "currentSemester": 5,
+      "description": "用于展示挂科标红与『还差什么』的紧迫感"
+    }
+  ]
+}

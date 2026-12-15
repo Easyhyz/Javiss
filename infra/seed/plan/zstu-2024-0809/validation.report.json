@@ -1,0 +1,34 @@
+{
+  "source": "2024智能科学与技术.pdf",
+  "pageCount": 9,
+  "generatedAt": "2026-12-15T14:17:50.697Z",
+  "ok": true,
+  "report": [
+    {
+      "module": "通识课",
+      "expected": 49,
+      "actual": 49,
+      "ok": true
+    },
+    {
+      "module": "学科（专业）基础课",
+      "expected": 27,
+      "actual": 27,
+      "ok": true
+    },
+    {
+      "module": "专业课",
+      "expected": 5,
+      "actual": 5,
+      "ok": true
+    },
+    {
+      "module": "实践教学环节",
+      "expected": 24,
+      "actual": 24,
+      "ok": true
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

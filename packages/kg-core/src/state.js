@@ -1,0 +1,136 @@
+/**
+ * 状态判定与着色 —— 唯一事实来源
+ *
+ * 放在服务端与前端共享的 core 包里，而不是复制到各端：
+ * 小程序 / H5 / 未来的其他端必须颜色完全一致。
+ */
+
+const NODE_STATES = {
+  UNLEARNED: 'unlearned',
+  ONGOING: 'ongoing',
+  EXCELLENT: 'excellent',
+  GOOD: 'good',
+  PASS: 'pass',
+  FAILED: 'failed',
+  EXTRAPLAN: 'extraplan',
+};
+
+/** 状态 → 视觉配置。颜色只是编码之一，同时提供 icon 与纹理，照顾色弱用户。 */
+const STATE_COLORS = {
+  [NODE_STATES.UNLEARNED]: { fill: '#E5E7EB', stroke: '#9CA3AF', icon: '',   label: '未修',   text: '#4B5563' },
+  [NODE_STATES.ONGOING]:   { fill: '#3B82F6', stroke: '#1D4ED8', icon: '●',  label: '在修',   text: '#FFFFFF' },
+  [NODE_STATES.EXCELLENT]: { fill: '#059669', stroke: '#047857', icon: '✓',  label: '优秀',   text: '#FFFFFF' },
+  [NODE_STATES.GOOD]:      { fill: '#10B981', stroke: '#059669', icon: '✓',  label: '良好',   text: '#FFFFFF' },
+  [NODE_STATES.PASS]:      { fill: '#84CC16', stroke: '#65A30D', icon: '✓',  label: '及格',   text: '#1F2937' },
+  [NODE_STATES.FAILED]:    { fill: '#EF4444', stroke: '#B91C1C', icon: '!',  label: '挂科',   text: '#FFFFFF' },
+  [NODE_STATES.EXTRAPLAN]: { fill: '#F9FAFB', stroke: '#D1D5DB', icon: '',   label: '计划外', text: '#9CA3AF' },
+};
+
+/** 单门课的 GPA 分段，集中定义便于调整 */
+const GPA_EXCELLENT = 3.5;
+const GPA_GOOD = 2.5;
+const PASS_SCORE = 60;
+
+/**
+ * 判定单个节点的状态。
+ * @param {object} node 图谱节点
+ * @param {object|undefined} rec 学生的修读记录 { status, score, gpa }
+ * @param {boolean} inPlan 是否属于当前培养方案
+ */
+function nodeState(node, rec, inPlan = true) {
+  if (!inPlan) return NODE_STATES.EXTRAPLAN;
+
+  // 要求节点（课程组）不参与逐课着色，单独处理
+  if (node.kind === 'requirement') {
+    return rec && rec.satisfied ? NODE_STATES.EXCELLENT : NODE_STATES.UNLEARNED;
+  }
+
+  if (!rec) return NODE_STATES.UNLEARNED;
+  if (rec.status === 'ongoing') return NODE_STATES.ONGOING;
+
+  if (rec.status === 'failed') return NODE_STATES.FAILED;
+
+  if (typeof rec.gpa === 'number') {
+    if (rec.gpa >= GPA_EXCELLENT) return NODE_STATES.EXCELLENT;
+    if (rec.gpa >= GPA_GOOD) return NODE_STATES.GOOD;
+    return NODE_STATES.PASS;
+  }
+  if (typeof rec.score === 'number') {
+    if (rec.score < PASS_SCORE) return NODE_STATES.FAILED;
+    if (rec.score >= 90) return NODE_STATES.EXCELLENT;
+    if (rec.score >= 75) return NODE_STATES.GOOD;
+    return NODE_STATES.PASS;
+  }
+  return NODE_STATES.UNLEARNED;
+}
+
+/** 取状态对应的视觉配置，未知状态回退到"未修" */
+function stateVisual(state) {
+  return STATE_COLORS[state] || STATE_COLORS[NODE_STATES.UNLEARNED];
+}
+
+/**
+ * 汇总学业统计。
+ *
+ * 口径说明（重要）：
+ *   培养方案里列出的选修课是"可选池"，把全部选修学分加起来会远超 166。
+ *   因此 plannedTotal 只累计「必修」，与官方声明的最低毕业学分对齐
+ *   （实测 49+27+5+24 = 165，加 1 学分弹性课即为 166）。
+ *   选修的完成情况由 gap.js 按课程组单独核算。
+ */
+function summarize(nodes, records) {
+  let earned = 0;          // 已获得学分（含选修，真实值）
+  let mandatoryTotal = 0;  // 必修学分总量
+  let failedCredits = 0;
+  let gpaSum = 0;
+  let gpaCount = 0;
+  let failedCount = 0;
+  let passedCount = 0;
+  let ongoingCount = 0;
+
+  for (const n of nodes) {
+    if (n.kind !== 'course') continue;
+    const isMandatory = (n.nature || '').includes('必修');
+    if (isMandatory) mandatoryTotal += n.credit;
+
+    const rec = records[n.id];
+    const st = nodeState(n, rec);
+
+    if (st === NODE_STATES.EXCELLENT || st === NODE_STATES.GOOD || st === NODE_STATES.PASS) {
+      earned += n.credit;
+      passedCount++;
+      if (typeof rec.gpa === 'number') {
+        gpaSum += rec.gpa * n.credit; // 学分加权
+        gpaCount += n.credit;
+      }
+    } else if (st === NODE_STATES.ONGOING) {
+      ongoingCount++;
+    } else if (st === NODE_STATES.FAILED) {
+      failedCredits += n.credit;
+      failedCount++;
+    }
+  }
+
+  return {
+    earned: round2(earned),
+    plannedTotal: round2(mandatoryTotal),
+    failedCredits: round2(failedCredits),
+    failedCount,
+    passedCount,
+    ongoingCount,
+    gpa: gpaCount > 0 ? round2(gpaSum / gpaCount) : null,
+  };
+}
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+module.exports = {
+  NODE_STATES,
+  STATE_COLORS,
+  nodeState,
+  stateVisual,
+  summarize,
+  round2,
+};

@@ -1,0 +1,21 @@
+{
+  "name": "javiss",
+  "version": "0.1.0",
+  "private": true,
+  "description": "贾维·思 —— 校园生活信息整合助手（培养计划知识图谱模块）",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "extract": "node packages/kg-extract/src/run.js",
+    "start": "node apps/api/src/server.js",
+    "dev": "node apps/api/src/server.js",
+    "test": "node tests/run-all.js",
+    "test:unit": "node tests/unit.js",
+    "test:e2e": "node tests/e2e.js",
+    "test:ui": "node tests/ui.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

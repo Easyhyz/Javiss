@@ -175,12 +175,24 @@ select {
 .node-circle { transition: stroke .15s, stroke-width .15s, r .15s; }
 .node-circle:hover { stroke-width: 3; }
 .node-label {
-  font-size: 9.5px;
+  font-size: 10px;
   fill: #475569;
-  text-anchor: middle;
   pointer-events: none;
   user-select: none;
+  transition: opacity .2s, fill .2s;
 }
+.node-label.dim { opacity: .12; }
+.node-label.hl { fill: var(--primary); font-weight: 600; }
+
+/* 标签引线：标签偏移到节点侧方时显示，指明归属 */
+.label-leader {
+  stroke: #CBD5E1;
+  stroke-width: 1;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.label-leader.dim { opacity: .15; }
+
 .node-icon { font-size: 10px; text-anchor: middle; pointer-events: none; font-weight: 700; }
 .req-shape { stroke-dasharray: 3 2; }
 

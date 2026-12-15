@@ -5,9 +5,11 @@
 const { spawn, spawnSync } = require('child_process');
 const path = require('path');
 const net = require('net');
+const fs = require('fs');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 8787;
+const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 
 function runNode(args) {
   return spawnSync(process.execPath, args, {
@@ -78,8 +80,6 @@ async function main() {
 
     // 5. 前端渲染（需要 Chrome，缺失时跳过而非失败）
     console.log('\n▶ [E] 前端渲染与交互测试\n');
-    const fs = require('fs');
-    const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     if (fs.existsSync(chrome)) {
       const ui = runNode([path.join(ROOT, 'tests/ui.js'), `http://127.0.0.1:${PORT}`]);
       if (ui.status !== 0) {
@@ -88,6 +88,24 @@ async function main() {
       }
     } else {
       console.log('  跳过：未找到 Chrome');
+    }
+
+    // 6. 布局重叠检测（纯数据层，无需浏览器）
+    console.log('\n▶ [F] 布局重叠检测\n');
+    const diag = runNode([path.join(ROOT, 'tests/layout-diagnose.js')]);
+    if (diag.status !== 0) {
+      console.error('\n布局检测失败');
+      process.exitCode = 1;
+    }
+
+    // 7. 真实渲染重叠检测（需要 Chrome）
+    if (fs.existsSync(chrome)) {
+      console.log('\n▶ [G] 真实渲染重叠检测\n');
+      const ov = runNode([path.join(ROOT, 'tests/overlap-check.js'), `http://127.0.0.1:${PORT}`]);
+      if (ov.status !== 0) {
+        console.error('\n渲染重叠检测失败');
+        process.exitCode = 1;
+      }
     }
   } finally {
     server.kill();

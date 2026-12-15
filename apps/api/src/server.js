@@ -45,11 +45,15 @@ function buildGraph() {
   if (GRAPH_CACHE) return GRAPH_CACHE;
   const plan = loadPlan();
   const lay = core.layout(plan.nodes);
-  const byId = new Map(plan.nodes.map((n) => [n.id, n]));
+
+  // 标签位置也在服务端算好：它依赖节点坐标，且需要全局避让，
+  // 放前端算会导致每次渲染结果不一致，且多端实现易分歧。
+  const labels = core.layoutLabels(lay.nodes, { includeRequirements: true });
 
   const nodes = lay.nodes.map((n) => ({
     ...n,
     moduleColor: (plan.modules.find((m) => m.key === n.module) || {}).color || '#94A3B8',
+    label: labels.get(n.id) || null,
   }));
 
   GRAPH_CACHE = {

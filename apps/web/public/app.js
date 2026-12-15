@@ -82,6 +82,10 @@
       $('detailClose').addEventListener('click', closeDetail);
       $('gapClose').addEventListener('click', () => ($('gapPanel').hidden = true));
 
+      // 按钮的初始视觉状态必须与 state 一致，
+      // 否则用户看到"未激活"的按钮却已经是开着的，第一次点击会关掉它。
+      syncToggleButtons();
+
       await loadStudent(defaultId);
     } catch (err) {
       $('loading').textContent = '加载失败：' + err.message;
@@ -292,6 +296,7 @@
 
     // 5. 节点
     const nodesG = svgEl('g', { class: 'nodes' });
+    const labelLayer = [];
     for (const n of g.nodes) {
       const st = nodeStateMap.get(n.id);
       if (state.hiddenStates.has(st)) continue;
@@ -340,14 +345,11 @@
         }
       }
 
-      // 课程名标签
-      if (state.showLabels) {
-        const label = svgEl('text', {
-          y: (n.r || 12) + 11,
-          class: 'node-label',
-        });
-        label.textContent = truncate(n.name, 8);
-        grp.appendChild(label);
+      // 课程名标签：位置由服务端算好（全局避让），这里只负责画。
+      // 标签不再绑在节点 <g> 里，而是放进独立的图层：
+      // 这样标签不会被节点的 opacity/transform 影响，也便于统一控制显示。
+      if (n.label) {
+        labelLayer.push({ node: n, label: n.label, state: st });
       }
 
       grp.addEventListener('mouseenter', (ev) => showTooltip(ev, n, st, rec));
@@ -358,6 +360,38 @@
       nodesG.appendChild(grp);
     }
     svg.appendChild(nodesG);
+
+    // 6. 标签层（在节点之上，避免被节点遮挡）
+    if (state.showLabels) {
+      const labelsG = svgEl('g', { class: 'labels' });
+      for (const item of labelLayer) {
+        const { node, label } = item;
+
+        // 偏离正下方时画引线，让人看清标签属于哪个节点
+        if (label.leader && label.leaderEnd) {
+          labelsG.appendChild(
+            svgEl('line', {
+              x1: node.x,
+              y1: node.y,
+              x2: node.x + label.leaderEnd.x,
+              y2: node.y + label.leaderEnd.y,
+              class: 'label-leader',
+            })
+          );
+        }
+
+        const t = svgEl('text', {
+          x: label.x,
+          y: label.y + 3.5, // 垂直居中对齐
+          'text-anchor': label.anchor,
+          class: 'node-label',
+          'data-for': node.id,
+        });
+        t.textContent = label.text;
+        labelsG.appendChild(t);
+      }
+      svg.appendChild(labelsG);
+    }
 
     applyHighlight();
   }
@@ -383,6 +417,8 @@
     if (!sel) {
       svg.querySelectorAll('.node-group').forEach((el) => el.classList.remove('dim', 'hl'));
       svg.querySelectorAll('.edge').forEach((el) => el.classList.remove('hl', 'dim'));
+      svg.querySelectorAll('.node-label').forEach((el) => el.classList.remove('dim', 'hl'));
+      svg.querySelectorAll('.label-leader').forEach((el) => el.classList.remove('dim'));
       return;
     }
 
@@ -403,6 +439,13 @@
       el.classList.toggle('hl', on);
       el.classList.toggle('dim', !on);
     });
+    // 标签与引线跟随节点一起变暗，否则会出现"节点暗了标签还亮着"
+    svg.querySelectorAll('.node-label').forEach((el) => {
+      const id = el.dataset.for;
+      el.classList.toggle('dim', !related.has(id));
+      el.classList.toggle('hl', id === sel);
+    });
+    svg.querySelectorAll('.label-leader').forEach((el) => el.classList.add('dim'));
   }
 
   // ---------- 详情面板 ----------
@@ -591,21 +634,30 @@
   }
 
   // ---------- 视图操作 ----------
+  /** 让按钮的 active 类始终反映真实 state */
+  function syncToggleButtons() {
+    $('toggleLabels').classList.toggle('active', state.showLabels);
+    $('toggleEdges').classList.toggle('active', state.showInferred);
+  }
+
   function toggleLabels() {
     state.showLabels = !state.showLabels;
-    $('toggleLabels').classList.toggle('active', state.showLabels);
+    syncToggleButtons();
     render();
   }
 
   function toggleInferred() {
     state.showInferred = !state.showInferred;
-    $('toggleEdges').classList.toggle('active', state.showInferred);
+    syncToggleButtons();
     render();
   }
 
   function resetView() {
     state.selectedId = null;
     state.hiddenStates.clear();
+    state.showLabels = true;
+    state.showInferred = true;
+    syncToggleButtons();
     closeDetail();
     renderLegend();
     render();

@@ -7,6 +7,7 @@
 
 const { nodeState, NODE_STATES, STATE_COLORS, summarize } = require('./state');
 const { layout } = require('./layout');
+const { layoutLabels } = require('./labels');
 const { prereqClosure, dependents, blockedByPrereq, findPrereqCycles } = require('./graph');
 const { computeGap, moduleProgress } = require('./gap');
 
@@ -16,6 +17,7 @@ module.exports = {
   STATE_COLORS,
   summarize,
   layout,
+  layoutLabels,
   prereqClosure,
   dependents,
   blockedByPrereq,

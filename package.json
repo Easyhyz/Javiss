@@ -8,9 +8,10 @@
     "node": ">=18"
   },
   "scripts": {
+    "start": "node start.js",
+    "check": "node start.js --check",
     "extract": "node packages/kg-extract/src/run.js",
-    "start": "node apps/api/src/server.js",
-    "dev": "node apps/api/src/server.js",
+    "dev": "node start.js",
     "test": "node tests/run-all.js",
     "test:unit": "node tests/unit.js",
     "test:e2e": "node tests/e2e.js",

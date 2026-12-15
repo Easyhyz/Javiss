@@ -49,7 +49,7 @@ node start.js --help         # 显示帮助
 ```bash
 node packages/kg-extract/src/run.js   # 从 PDF 重新抽取图谱数据
 node apps/api/src/server.js           # 只启动服务（不做检查、不开浏览器）
-node tests/run-all.js                 # 跑全部测试（137 项）
+node tests/run-all.js                 # 跑全部测试（145 项）
 ```
 
 一键跑全部测试：
@@ -58,7 +58,7 @@ node tests/run-all.js                 # 跑全部测试（137 项）
 node tests/run-all.js
 ```
 
-覆盖：抽取流水线 → 67 项单元测试 → 47 项 API 测试 → 23 项前端渲染测试 → 布局重叠检测 → 真实渲染重叠检测。
+覆盖：抽取流水线 → 67 项单元测试 → 55 项 API 测试 → 23 项前端渲染测试 → 布局重叠检测 → 真实渲染重叠检测。
 
 ---
 
@@ -73,7 +73,7 @@ node tests/run-all.js
 
 ![培养计划知识图谱界面](docs/screenshot-graph.png)
 
-> 截图由 `tests/ui.js` 在真实无头 Chrome 中自动捕获，反映的是实际渲染结果，不是设计稿。
+> 截图由 `tests/shot.js` 在真实无头 Chrome 中自动捕获，反映的是实际渲染结果，不是设计稿。
 
 ---
 
@@ -294,7 +294,7 @@ infra/seed/
 
 tests/
 ├── unit.js                     67 项单元测试
-├── e2e.js                      47 项 API 测试
+├── e2e.js                      55 项 API 测试
 ├── ui.js                       23 项前端渲染/交互测试（CDP 驱动）
 ├── ui-harness.js               页面内自检脚本
 └── run-all.js                  一键运行
@@ -328,7 +328,7 @@ docs/
 ## 接口示例
 
 ```bash
-# 静态图（注意 ETag 与强缓存头）
+# 静态图（ETag 含内容哈希）
 curl -i http://127.0.0.1:8787/api/plans/zstu-2024-0809/graph
 
 # 动态状态（no-store，稀疏）
@@ -340,6 +340,91 @@ curl http://127.0.0.1:8787/api/students/demo-warning/gap
 # 先修链
 curl http://127.0.0.1:8787/api/students/demo-junior/prereq/62612
 ```
+
+---
+
+## 改了代码但页面没变？看这里
+
+这是本项目排查频率最高的问题，**90% 的情况不是代码错了，而是你连的是旧服务 / 浏览器缓存了旧数据**。
+
+### 症状
+
+- 课程名不显示
+- 节点仍然挤在一起（和改之前一模一样）
+- 页面上的汇总数字是对的，但图谱看起来是旧版
+
+### 原因
+
+同时存在过三件事：
+
+1. **旧服务进程还在跑**。之前打开的 `start.bat` 窗口没关，服务仍占着 8787 端口。
+2. **浏览器缓存了旧图谱响应**。`max-age=86400` 意味着 24 小时内浏览器**根本不会发请求**，只改 ETag 根本救不了 —— 它连校验都不会做。
+3. **图谱接口 URL 没变**。即使 HTML 和 JS 都重新拉了，`/api/plans/.../graph` 还是同一个 URL，继续命中旧缓存。
+
+### 现已修复
+
+| 问题 | 修复 |
+|---|---|
+| 图谱响应被缓存 24h | `Cache-Control` 改为 `public, max-age=0, must-revalidate`（每次校验，命中 ETag 返回 304，几乎零成本） |
+| 图谱 URL 不变 | HTML 注入 `build-id`，前端给图谱请求加 `?v=<buildId>`，缓存键随构建变化 |
+| 前端 API 仍可能读缓存 | `fetch` 显式 `cache: 'no-store'` |
+| ETag 不反映代码变化 | ETag 改为 `planId-version-内容哈希`，任何字段变化都会让缓存失效 |
+| 前端 JS 被缓存 | HTML 内联注入 `/app.js?v=<buildId>`、`/styles.css?v=<buildId>` |
+| 旧实例静默占用端口 | `start.js` 会识别出是旧实例并**明确报错提示**，而不是悄悄换端口 |
+
+### 现在的表现
+
+占用端口时，`start.js` 会直接告诉你：
+
+```
+[警告] 端口 8787 已被一个正在运行的旧实例占用
+       该实例加载的计划: zstu-2024-0809
+
+这通常是因为之前打开的窗口没有关闭。请二选一：
+  1) 关闭之前运行 start.bat 的那个黑色窗口，然后重新运行本脚本
+  2) 保留旧实例，改用其他端口：node start.js --port 8788
+
+注意：直接刷新浏览器不会加载到新代码，必须重启服务。
+```
+
+### 正确重启流程
+
+```
+1. 关掉之前运行 start.bat 的黑色窗口（或 Ctrl+C）
+2. 确认没有残留 node 进程：
+     netstat -ano | findstr :8787
+3. 重新运行 start.bat
+4. 浏览器按 Ctrl+F5 强制刷新一次
+```
+
+### 确认自己连的是哪个版本
+
+```bash
+curl http://127.0.0.1:8787/api/health
+# { "ok": true, "plan": "...", "buildId": "mxoxlkhq", ... }
+```
+
+`buildId` 每次启动都不同。如果它没变，说明服务没重启。
+
+页面源码里也能看：
+
+```html
+<meta name="build-id" content="mxoxlkhq">
+<script src="/app.js?v=mxoxlkhq"></script>
+```
+
+### 手动兜底
+
+```bash
+# Windows：找出并结束占用 8787 的进程
+netstat -ano | findstr :8787
+taskkill /PID <上面的PID> /F
+
+# 然后重新启动
+start.bat
+```
+
+浏览器端按 `Ctrl+F5` 强制刷新。
 
 ---
 

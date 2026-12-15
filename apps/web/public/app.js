@@ -38,12 +38,24 @@
   }
 
   async function api(path) {
-    const res = await fetch(path);
+    // cache: 'no-store' —— 图谱数据本身不大（约 100KB），
+    // 但一旦被浏览器缓存成旧坐标，页面就会停在旧布局上，
+    // 所以这里明确不走缓存，每次都向服务要最新数据。
+    const res = await fetch(path, { cache: 'no-store' });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.error || `HTTP ${res.status}`);
     }
     return res.json();
+  }
+
+  // 当前服务的构建号（由服务端注入 meta）。
+  // 用途：给图谱接口 URL 加 ?v=，让缓存键随构建变化。
+  // 背景：图谱接口带 max-age=86400，浏览器在有效期内不会重新校验，
+  // 只改 ETag 没用；必须换 URL 才能强制拿到新数据。
+  function buildId() {
+    const m = document.querySelector('meta[name="build-id"]');
+    return m ? m.content : '0';
   }
 
   function showLoading(on) {
@@ -55,11 +67,24 @@
     showLoading(true);
     try {
       const [graph, studentsResp] = await Promise.all([
-        api('/api/plans/zstu-2024-0809/graph'),
+        api(`/api/plans/zstu-2024-0809/graph?v=${encodeURIComponent(buildId())}`),
         api('/api/students'),
       ]);
       state.graph = graph;
       state.students = studentsResp.students;
+
+      // 自检：新版图谱数据每个节点都应带 label（由服务端算好的标签位置）。
+      // 如果拿到的数据缺 label，说明命中了旧缓存或连到了旧服务，
+      // 此时直接告知用户，避免继续对着错位的旧图排查代码。
+      if (graph.nodes && graph.nodes.length && !graph.nodes[0].label) {
+        const warn = document.createElement('div');
+        warn.className = 'stale-warning';
+        warn.innerHTML =
+          '检测到旧缓存数据（缺少标签信息）。请按 <b>Ctrl+F5</b> 强制刷新；' +
+          '若仍无效，说明服务未重启 —— 请关闭旧的 start.bat 窗口后重新运行。';
+        const app = document.getElementById('app');
+        if (app) app.insertBefore(warn, app.firstChild);
+      }
 
       // 填充身份选择器
       const sel = $('studentSelect');
@@ -348,9 +373,18 @@
       // 课程名标签：位置由服务端算好（全局避让），这里只负责画。
       // 标签不再绑在节点 <g> 里，而是放进独立的图层：
       // 这样标签不会被节点的 opacity/transform 影响，也便于统一控制显示。
-      if (n.label) {
-        labelLayer.push({ node: n, label: n.label, state: st });
-      }
+      //
+      // 兜底：若拿到的响应里没有 label 字段（例如浏览器缓存了旧版响应），
+      // 就地算一个"节点正下方"的简单位置，而不是让标签直接消失。
+      // 标签不见比位置不完美更难排查，也比块更影响可用性。
+      const label = n.label || {
+        text: truncate(n.name, 9),
+        x: n.x,
+        y: n.y + (n.r || 8) + 12,
+        anchor: 'middle',
+        leader: false,
+      };
+      labelLayer.push({ node: n, label, state: st });
 
       grp.addEventListener('mouseenter', (ev) => showTooltip(ev, n, st, rec));
       grp.addEventListener('mousemove', moveTooltip);

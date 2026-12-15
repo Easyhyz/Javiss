@@ -17,6 +17,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { URL } = require('url');
 
 const core = require('../../../packages/kg-core/src');
@@ -24,6 +25,10 @@ const { MockProvider } = require('../../../packages/providers/src/mock/mock-prov
 const { PLAN_PATH, PUBLIC_DIR, ROOT } = require('../../../packages/providers/src/paths');
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8787;
+
+// 每次进程启动生成一个新的构建号，用于给静态资源加版本参数。
+// 目的是让"重启服务后浏览器一定拿到新前端"，避免改了代码却看到旧界面。
+const BUILD_ID = Date.now().toString(36);
 
 // ---------- 数据加载（静态图只读一次，进程内缓存） ----------
 let PLAN = null;
@@ -72,6 +77,14 @@ function buildGraph() {
     sensitivity: 'P0_PUBLIC',
     source: 'static_asset',
   };
+
+  // 内容哈希：用于 ETag，确保任何字段变化都能让浏览器缓存失效
+  GRAPH_CACHE.contentHash = crypto
+    .createHash('sha1')
+    .update(JSON.stringify(GRAPH_CACHE))
+    .digest('hex')
+    .slice(0, 12);
+
   return GRAPH_CACHE;
 }
 
@@ -126,15 +139,24 @@ function handleApi(req, res, pathname, query) {
   if (m) {
     const graph = buildGraph();
     if (m[1] !== graph.planId) return sendError(res, 404, `未找到培养计划: ${m[1]}`);
-    const etag = `"${graph.planId}-${graph.version}"`;
+
+    // ETag 必须反映"响应内容的指纹"，而不只是培养计划版本号。
+    // 踩过的坑：最初用 `planId-version` 做 ETag 并配 24h 强缓存，
+    // 导致布局算法/标签字段改动后，浏览器仍认为数据没变，
+    // 继续用旧缓存 —— 表现为"改了代码但页面没变"。
+    // 现在把内容哈希纳入 ETag，任何字段变化都会让缓存自动失效。
+    const etag = `"${graph.planId}-${graph.version}-${graph.contentHash}"`;
     if (req.headers['if-none-match'] === etag) {
       res.writeHead(304, { ETag: etag });
       return res.end();
     }
-    // 静态图跨用户共享，可强缓存
     return sendJson(res, 200, graph, {
       ETag: etag,
-      'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+      // 改为"每次校验"：命中 ETag 时返回 304，几乎零成本。
+      // 为什么不用 max-age=86400：一旦浏览器已缓存旧响应，
+      // 在有效期内它不会发请求，改了服务端也拿不到更新，
+      // 这正是"页面一直没变"的根源。
+      'Cache-Control': 'public, max-age=0, must-revalidate',
     });
   }
 
@@ -225,12 +247,18 @@ function handleApi(req, res, pathname, query) {
   // 7. 健康检查
   if (pathname === '/api/health') {
     const plan = loadPlan();
-    return sendJson(res, 200, {
-      ok: true,
-      plan: plan.planId,
-      validation: plan.validation,
-      uptime: process.uptime(),
-    });
+    return sendJson(
+      res,
+      200,
+      {
+        ok: true,
+        plan: plan.planId,
+        buildId: BUILD_ID,
+        validation: plan.validation,
+        uptime: process.uptime(),
+      },
+      { 'Cache-Control': 'no-store' }
+    );
   }
 
   return sendError(res, 404, `未知接口: ${pathname}`);
@@ -282,9 +310,33 @@ function serveStatic(req, res, pathname, query) {
     }
   }
 
+  // HTML 内联注入资源版本号与 buildId：
+  // 服务每次启动都会生成新的 BUILD_ID，于是 /app.js?v=xxx 变化，
+  // 浏览器必定重新拉取。这样"改了前端却看到旧界面"就不会再发生。
+  //
+  // 同时把 buildId 写进 <meta>，前端据此给图谱接口 URL 加 ?v=，
+  // 否则 max-age=86400 的旧响应会一直命中缓存（即使 ETag 改了也没用，
+  // 因为浏览器根本不会重新发请求去校验）。
+  if (ext === '.html') {
+    let html = content.toString('utf-8');
+    html = html.replace(/(src|href)="(\/[^"]+\.(?:js|css))"/g, `$1="$2?v=${BUILD_ID}"`);
+    html = html.replace(
+      '</head>',
+      `<meta name="build-id" content="${BUILD_ID}">\n</head>`
+    );
+    const buf = Buffer.from(html, 'utf-8');
+    res.writeHead(200, {
+      'Content-Type': MIME['.html'],
+      'Content-Length': buf.length,
+      'Cache-Control': 'no-cache',
+    });
+    return res.end(buf);
+  }
+
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Content-Length': content.length,
+    // 静态资源永不使用过期缓存，但允许条件请求
     'Cache-Control': 'no-cache',
   });
   return res.end(content);

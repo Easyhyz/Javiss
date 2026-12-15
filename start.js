@@ -18,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
+const http = require('http');
 const { spawn, execFileSync } = require('child_process');
 
 const ROOT = __dirname;
@@ -137,15 +138,113 @@ function portAvailable(port) {
   });
 }
 
-async function pickPort(start) {
-  for (let p = start; p < start + 30; p++) {
-    if (await portAvailable(p)) {
-      if (p !== start) SAY.info(`端口 ${start} 已占用，改用 ${p}`);
-      return p;
+/**
+ * 探测目标端口上是不是一个"正在运行的 Javis 旧实例"。
+ *
+ * 为什么需要这个判断：
+ *   如果用户之前开过一个 start.bat，服务还在跑，那么再次启动时
+ *   端口被占用。旧版逻辑会静默顺延到 8788，用户却仍然停留在
+ *   旧标签页（8787），看到的是旧代码渲染的页面 ——
+ *   这会让人以为"改了代码但没生效"。
+ *   所以这里要明确识别并提示，而不是悄悄换端口。
+ */
+async function probeExistingInstance(port) {
+  return new Promise((resolve) => {
+    const req = http.get(
+      { host: '127.0.0.1', port, path: '/api/health', timeout: 1200 },
+      (res) => {
+        let data = '';
+        res.on('data', (c) => (data += c));
+        res.on('end', () => {
+          try {
+            const json = JSON.parse(data);
+            resolve(json && json.ok ? json : null);
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+    );
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
+  });
+}
+
+/** 找出监听指定端口的进程 PID（仅在确认是本项目旧实例后才用于停止它） */
+function listListeningPids(port) {
+  try {
+    if (process.platform === 'win32') {
+      const out = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf-8' });
+      return out
+        .split(/\r?\n/)
+        .filter((l) => l.includes(`:${port}`) && /LISTENING/i.test(l))
+        .map((l) => Number(l.trim().split(/\s+/).pop()))
+        .filter((n) => Number.isInteger(n) && n > 0);
+    }
+    const out = execFileSync('lsof', ['-ti', `tcp:${port}`, '-sTCP:LISTEN'], {
+      encoding: 'utf-8',
+    });
+    return out.split(/\s+/).filter(Boolean).map(Number);
+  } catch {
+    return [];
+  }
+}
+
+function stopPids(pids) {
+  for (const pid of pids) {
+    try {
+      if (process.platform === 'win32') {
+        execFileSync('taskkill', ['/PID', String(pid), '/F'], { stdio: 'ignore' });
+      } else {
+        process.kill(pid, 'SIGTERM');
+      }
+    } catch {
+      /* 进程已退出或无权，忽略 */
     }
   }
-  SAY.err(`从 ${start} 起连续 30 个端口都被占用`);
-  process.exit(1);
+}
+
+async function pickPort(start) {
+  // 先看目标端口是不是我们自己的旧实例
+  if (!(await portAvailable(start))) {
+    const existing = await probeExistingInstance(start);
+    if (existing) {
+      SAY.warn(`端口 ${start} 已被一个正在运行的旧实例占用`);
+      SAY.info(`该实例加载的计划: ${existing.plan || '(未知)'}`);
+      SAY.info('这会导致页面继续显示旧代码 —— 正在自动停止旧实例…');
+
+      const pids = listListeningPids(start);
+      if (pids.length) {
+        stopPids(pids);
+        for (let i = 0; i < 40; i++) {
+          await new Promise((r) => setTimeout(r, 200));
+          if (await portAvailable(start)) {
+            SAY.ok('旧实例已停止，继续启动新版本');
+            return start;
+          }
+        }
+      }
+
+      console.log('');
+      console.log('  无法自动停止旧实例（可能权限不足）。请手动处理：');
+      console.log('    1) 关闭之前运行 start.bat 的那个黑色窗口');
+      console.log('    2) 或改用其他端口：node start.js --port ' + (start + 1));
+      console.log('');
+      console.log('  注意：直接刷新浏览器不会加载到新代码，必须重启服务。');
+      console.log('');
+      process.exit(1);
+    }
+    // 端口被别的程序占用，顺延即可
+    for (let p = start + 1; p < start + 30; p++) {
+      if (await portAvailable(p)) {
+        SAY.info(`端口 ${start} 被其它程序占用，改用 ${p}`);
+        return p;
+      }
+    }
+    SAY.err(`从 ${start} 起连续 30 个端口都被占用`);
+    process.exit(1);
+  }
+  return start;
 }
 
 // ---------- 4. 打开浏览器 ----------

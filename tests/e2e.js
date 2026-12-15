@@ -64,7 +64,7 @@ async function main() {
   check('课程节点 98 个', G.nodes.filter((n) => n.kind === 'course').length === 98);
   check('课程组节点 10 个', G.nodes.filter((n) => n.kind === 'requirement').length === 10);
   check('总学分 166', G.totalCredits === 166);
-  check('带强缓存头', /max-age=86400/.test(graph.headers['cache-control'] || ''));
+  check('带协商缓存（每次校验）', /max-age=0/.test(graph.headers['cache-control'] || '') && /must-revalidate/.test(graph.headers['cache-control'] || ''));
   check('带 ETag', !!graph.headers.etag);
   check('标记为公开数据', G.sensitivity === 'P0_PUBLIC');
 
@@ -180,6 +180,39 @@ async function main() {
   const page = await get('/');
   check('首页返回 200', page.status === 200);
   check('首页是 HTML', typeof page.body === 'string' && page.body.includes('<html'));
+
+  // 缓存失效链路：build-id 必须注入 HTML，资源与图谱请求都要带版本
+  const htmlText = typeof page.body === 'string' ? page.body : '';
+  const buildId = (htmlText.match(/name="build-id" content="([^"]+)"/) || [])[1];
+  check('HTML 注入 build-id', !!buildId, `实际 ${buildId}`);
+  check(
+    'JS/CSS 资源带版本参数',
+    /src="\/app\.js\?v=[^"]+"/.test(htmlText) && /href="\/styles\.css\?v=[^"]+"/.test(htmlText)
+  );
+  check(
+    'build-id 与 health 接口一致',
+    buildId === health.body.buildId,
+    `html=${buildId} health=${health.body.buildId}`
+  );
+  check('health 不缓存', health.headers['cache-control'] === 'no-store');
+  check(
+    '图谱接口为每次校验（max-age=0）',
+    /max-age=0/.test(graph.headers['cache-control'] || '')
+  );
+  check(
+    '图谱 ETag 含内容哈希（不止版本号）',
+    /^"[^"]+-[0-9a-f]{8,}"$/.test(graph.headers.etag || ''),
+    `etag=${graph.headers.etag}`
+  );
+  const appjs = await get('/app.js');
+  check(
+    '前端给图谱请求加版本参数',
+    typeof appjs.body === 'string' && /graph\?v=/.test(appjs.body)
+  );
+  check(
+    '前端 API 请求不读缓存（cache no-store）',
+    typeof appjs.body === 'string' && /cache:\s*'no-store'/.test(appjs.body)
+  );
 
   // ---------- 汇总 ----------
   console.log('\n' + '='.repeat(48));

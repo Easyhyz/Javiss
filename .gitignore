@@ -2,6 +2,7 @@
 node_modules/
 data/_*
 docs/_*
+docs/screenshot-ui.png
 
 # 浏览器 / 编辑器
 .DS_Store

@@ -28,6 +28,16 @@ html, body {
   overflow: hidden;
 }
 
+.stale-warning {
+  flex: 0 0 auto;
+  background: #FEF3C7;
+  color: #92400E;
+  border-bottom: 1px solid #FCD34D;
+  padding: 8px 16px;
+  font-size: 13px;
+  text-align: center;
+}
+
 /* ---------- 顶栏 ---------- */
 .topbar {
   display: flex;

@@ -772,3 +772,105 @@ git show :change.md                  -> 姓名×0  账户名×0   （重新暂�
    若你要连本地文件名也改，告诉我。
 2. 提交由你手动执行；本记录不涉及 git 身份（`HyLin522H` vs 历史 `Easyhyz`）的选择。
 3. 记录编号连续：`#1` ~ `#8`。
+
+---
+
+### #9 · 2026-12-16 · 修复合并事故：重复 `crypto` 声明致启动失败 + 被揉掉的 180 行
+
+**执行人**：DSH-Agent
+
+**现象**
+
+双击 `start.bat` 到第 3 步崩掉：
+
+```
+[3/3] 启动服务
+  [错误] Identifier 'crypto' has already been declared
+ Exited with code 1
+```
+
+**根因：一次 git 合并把两边改动揉坏了，不是代码本身写错**
+
+reflog 还原的经过：
+
+| 提交 | 时间 | 说明 |
+|---|---|---|
+| `37cfd1c` | 01:14 | Easyhyz「优化界面布局」（你 pull 到的远端提交） |
+| `506cfcb` | 23:25 | HyLin522H 提交本批改动（`server.js` **594 行**，功能完整） |
+| `9c134d8` | 23:33 | `Merge branches 'main' and 'main'` —— **出问题的合并** |
+
+关键证据：两个父版本**各自都只有一个 `crypto` 声明**，合并结果却有两个 ——
+说明这不是任何一边写错，而是**合并过程**产生的：
+
+```
+父 37cfd1c: 594 行, crypto×1, /api/day=有
+父 f56dff3: 380 行, crypto×1, /api/day=无
+合并 9c134d8: 420 行, crypto×2, /api/day=无   ← 无冲突标记，却已损坏
+```
+
+```
+const crypto = require('crypto');   // L25
+const crypto = require('crypto');   // L26  ← 重复声明 → SyntaxError
+```
+
+git 认为这行在两边是"同一个改动"，于是各保留一份。**没有冲突标记**，
+所以合并"成功"了、也没有提示，但代码已经坏掉。
+
+**顺带被揉掉的功能（比崩溃更严重）**
+
+合并相对 `506cfcb` 在 3 个文件上丢了内容：
+
+| 文件 | +新增 / −删除 | 丢失的东西 |
+|---|---|---|
+| `apps/api/src/server.js` | +6 / **−180** | `GET /api/day`、`periodKindOf`、`courseDates`、`calendarPath`、`schedulePath` |
+| `apps/web/public/app.js` | +0 / **−22** | `apiSend()`（备忘增删用）、`buildId()`（缓存键） |
+| `README.md` | +2 / −100 | 本批文档说明 |
+
+即：**灵动岛点某天看不到课了**（`/api/day` 接口不存在），
+但因为没有语法错之外的症状，光看启动日志发现不了。
+
+**为什么我这边测试没拦住**
+
+我是基于**索引**跑的测试，那时 `server.js` 还是好的（594 行）。
+合并发生在 23:33，测试在更早已跑完 —— 这次合并是你在我验证之后执行的，
+所以问题不在我这一侧被发现。这也说明**合并后必须重跑测试**。
+
+**修复方式**
+
+先证明"取回我这版不会丢远端的改动"，再动手：
+
+| 检查 | 结果 |
+|---|---|
+| `f56dff3` 相对共同祖先 `e03cfe5` 新增的 47 行，是否都在 `506cfcb` 里 | **全部都在（缺失 0 行）** |
+| 远端独有标识（`BUILD_ID`/`contentHash`/`must-revalidate`/`createHash('sha1')`/`buildId`） | `506cfcb` **全部具备** |
+
+结论：`506cfcb` 是 `f56dff3` 的**真超集**（它本身就是基于 `37cfd1c` 改的，
+而 `37cfd1c` 与 `f56dff3` 是同一时间、同一作者的两次提交）。因此恢复不会丢东西。
+
+```bash
+git checkout 506cfcb -- README.md apps/api/src/server.js apps/web/public/app.js
+```
+
+**验证结果**
+
+| 场景 | 结果 |
+|---|---|
+| `crypto` 声明数 | 1（重复已消除） |
+| `node --check apps/api/src/server.js` | 通过 |
+| 功能核对 | `/api/day`、`/api/weather`、`/api/calendar`、`/api/memos`、`getSchoolData`、`periodKindOf` **全部恢复** |
+| 远端改动保留 | `BUILD_ID`/`contentHash`/`must-revalidate`/`buildId` **全部在** |
+| `app.js` | `apiSend()`、`buildId()` **已恢复** |
+| 工作区与 `506cfcb` 比对 | **完全一致**（证明未引入额外偏差） |
+| 全量回归 | 67+55+111+132+61+36，`全部测试通过 ✓` |
+| ★ 实跑 `start.bat` | 三步全绿、服务启动、`http://127.0.0.1:8787` 可用 |
+| ★ 实调接口 | `/api/day` 恢复（3 门课/1 事件/第 1 周）、`/api/health` 带 `buildId`、`/api/weather` HTTP 200 |
+
+**遗留说明**
+
+1. **该坏版本已推送到 GitHub**（`main` 与 `origin/main` 都指向 `9c134d8`）。
+   修复目前只在**工作区**，尚未提交。需要提交并推送才会让远端恢复正常。
+2. 本次是"把文件恢复成已知完好版本"来止血；`9c134d8` 这个合并提交的历史仍留在
+   git 里。若你要彻底干净的历史，可以另行 rebase/改写 —— 但那是破坏性操作，我没有擅自做。
+3. **建议以后合并后立刻跑一次 `node tests/run-all.js`**。
+   这次事故的教训是：合并**没有冲突标记也可能出错**，而"能启动"不等于"功能完整"。
+4. 记录编号连续：`#1` ~ `#9`。

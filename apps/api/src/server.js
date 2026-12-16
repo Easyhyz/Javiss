@@ -23,7 +23,6 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const crypto = require('crypto');
 const { URL } = require('url');
 
 const core = require('../../../packages/kg-core/src');
@@ -284,11 +283,186 @@ async function handleApi(req, res, pathname, query) {
   // 7. 健康检查
   if (pathname === '/api/health') {
     const plan = loadPlan();
-    return sendJson(res, 200, {
-      ok: true,
-      plan: plan.planId,
-      validation: plan.validation,
-      uptime: process.uptime(),
+    return sendJson(
+      res,
+      200,
+      {
+        ok: true,
+        plan: plan.planId,
+        buildId: BUILD_ID,
+        validation: plan.validation,
+        uptime: process.uptime(),
+      },
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  // 8. 天气（P0 公开）。失败时降级返回，绝不让附加功能拖垮主页面。
+  if (pathname === '/api/weather') {
+    const force = query.get('force') === '1';
+    const payload = await getWeather({ force });
+    const status = payload.ok ? 200 : 503;
+    // 降级结果也要给前端缓存，避免每次刷新都去等 8 秒超时
+    return sendJson(res, status, payload, { 'Cache-Control': 'no-store' });
+  }
+
+  // 9. 日历（月历网格由服务端算，前端只渲染）
+  if (pathname === '/api/calendar') {
+    const now = new Date();
+    const today = core.todayKey();
+    const [ty, tm] = today.split('-').map(Number);
+    let year = parseInt(query.get('year'), 10);
+    let month = parseInt(query.get('month'), 10);
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+      year = ty;
+      month = tm;
+    }
+    const grid = core.buildMonthGrid(year, month, { today });
+    const from = grid.cells[0].date;
+    const to = grid.cells[grid.cells.length - 1].date;
+    const withMemos = MemoStore.datesWithMemos(from, to);
+
+    // —— 校历 + 课表 ——
+    // 两者都是附加信息：读取失败只降级，不影响日历本身（与天气同样的原则）。
+    const school = getSchoolData();
+    const courseDates = core.datesWithSessions(school.schedule, from, to);
+    const marks = core.monthMarks(school.calendar, from, to);
+
+    // 每个格子上要显示的小标记由服务端算好，前端只渲染（沿用既有约定）
+    for (const cell of grid.cells) {
+      const evs = core.eventsOn(school.calendar, cell.date);
+      const wk = core.weekInfoOf(school.calendar, cell.date);
+      const mk = marks.get(cell.date) || null;
+      cell.events = evs.map((e) => e.content);
+      cell.weekNo = wk ? wk.weekNo : null;
+      // periodKind 必须由 periodKindOf 统一判定，不能只看 monthMarks：
+      // marks 只收"有事件/假期/考试"的日子，普通教学周不在其中，
+      // 直接取 mk.kind 会让普通日变成 null，而 /api/day 同一天给的是 'term'，
+      // 两个端点对同一天的说法不一致（实测踩过）。
+      cell.periodKind = core.periodKindOf(school.calendar, cell.date);
+      cell.hasCourse = courseDates.has(cell.date);
+      cell.courseCount = cell.hasCourse ? core.sessionsOn(school.schedule, cell.date).length : 0;
+      // 校历事件的首条内容用于格子上悬停提示（过长则由前端截断）
+      cell.eventBrief = evs.length ? evs[0].content : '';
+    }
+
+    // 月份切换按钮的状态也放服务端算，前端不用自己判断边界
+    const prev = core.addMonths(year, month, -1);
+    const next = core.addMonths(year, month, 1);
+
+    return sendJson(
+      res,
+      200,
+      {
+        today,
+        grid,
+        prefill: { from, to },
+        memoDates: Array.from(withMemos),
+        memoCount: MemoStore.list({ from, to }).length,
+        prev,
+        next,
+        school: {
+          degraded: school.degraded,
+          calendarTitle: school.calendar.title,
+          calendarTerm: school.calendar.terms.length ? school.calendar.terms[0].name : '',
+          scheduleTitle: school.schedule.title,
+          scheduleTerm: school.schedule.term,
+          sources: school.sources,
+          courseDateCount: courseDates.size,
+        },
+        sensitivity: 'P0_PUBLIC',
+        generatedAt: now.toISOString(),
+      },
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  // 10. 备忘录：查询
+  if (pathname === '/api/memos' && method === 'GET') {
+    const from = query.get('from') || undefined;
+    const to = query.get('to') || undefined;
+    for (const [k, v] of [['from', from], ['to', to]]) {
+      if (v !== undefined && !core.isValidDateKey(v)) {
+        return sendError(res, 400, `参数 ${k} 不是合法日期: ${v}`);
+      }
+    }
+    const memos = MemoStore.list({ from, to });
+    return sendJson(res, 200, { memos, count: memos.length, version: 1 }, {
+      'Cache-Control': 'no-store',
+    });
+  }
+
+  // 10.5 某一天的详情：课程 + 校历事件 + 教学周 + 备忘。
+  // 单独一个端点而不是塞进 /api/calendar 的每个格子，是因为：
+  // 月视图只需要"有没有课/有没有事件"，而点开某天要的是完整列表；
+  // 把完整列表铺满 42 个格子会让月视图响应体积膨胀十几倍。
+  if (pathname === '/api/day') {
+    const date = query.get('date') || core.todayKey();
+    if (!core.isValidDateKey(date)) {
+      return sendError(res, 400, `参数 date 不是合法日期: ${date}`);
+    }
+    const school = getSchoolData();
+    const sessions = core.sessionsOn(school.schedule, date);
+    const events = core.eventsOn(school.calendar, date);
+    const week = core.weekInfoOf(school.calendar, date);
+    const term = core.currentTerm(school.calendar, date);
+    const memos = MemoStore.list({ from: date, to: date });
+    const periodKind = core.periodKindOf(school.calendar, date);
+    // 注意：这里曾经返回 holidayConflict（"假期却有课"）。
+    // 需求已明确"课表导入不受节假日影响"，所以假期有课是**预期行为**，
+    // 不再是异常，该字段已移除。节假日只在日历上标出来。
+
+    return sendJson(
+      res,
+      200,
+      {
+        date,
+        weekday: core.calendarWeekday(date),
+        sessions,
+        events,
+        week,
+        periodKind,
+        vacation: core.vacationOn(school.calendar, date),
+        term: term ? term.name : '',
+        memos,
+        school: {
+          degraded: school.degraded,
+          sources: school.sources,
+          // 校历格式无法保证，解析中遇到的看不懂的记录交给管理员处理
+          calendarWarnings: school.calendar.warnings || [],
+        },
+        sensitivity: 'P0_PUBLIC',
+      },
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  // 11. 备忘录：新增
+  if (pathname === '/api/memos' && method === 'POST') {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendError(res, 400, e.message);
+    }
+    const r = MemoStore.add(body);
+    if (!r.ok) return sendError(res, 400, r.error, { code: r.code });
+    return sendJson(res, 201, { ok: true, memo: r.memo, total: r.total }, {
+      'Cache-Control': 'no-store',
+    });
+  }
+
+  // 12. 备忘录：删除
+  m = pathname.match(/^\/api\/memos\/(\d{4}-\d{2}-\d{2})\/([^/]+)$/);
+  if (m && method === 'DELETE') {
+    const date = m[1];
+    const id = decodeURIComponent(m[2]);
+    const r = MemoStore.remove(date, id);
+    if (!r.ok) {
+      return sendError(res, r.code === 'NOT_FOUND' ? 404 : 400, r.error, { code: r.code });
+    }
+    return sendJson(res, 200, { ok: true, removed: r.removed, total: r.total }, {
+      'Cache-Control': 'no-store',
     });
   }
 

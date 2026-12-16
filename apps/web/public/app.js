@@ -60,6 +60,28 @@
     return res.json();
   }
 
+  /** 带 body 的请求（备忘的新增/删除） */
+  async function apiSend(path, method, body) {
+    const res = await fetch(path, {
+      method,
+      cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  // 当前服务的构建号（由服务端注入 meta）。
+  // 用途：给图谱接口 URL 加 ?v=，让缓存键随构建变化。
+  // 背景：图谱接口带 max-age=86400，浏览器在有效期内不会重新校验，
+  // 只改 ETag 没用；必须换 URL 才能强制拿到新数据。
+  function buildId() {
+    const m = document.querySelector('meta[name="build-id"]');
+    return m ? m.content : '0';
+  }
+
   function showLoading(on) {
     $('loading').classList.toggle('show', on);
   }

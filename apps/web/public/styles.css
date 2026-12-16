@@ -568,6 +568,228 @@ select {
 .tooltip .tt-title { font-weight: 600; margin-bottom: 2px; }
 .tooltip .tt-sub { color: #CBD5E1; font-size: 11px; }
 
+/* ---------- 选课计划侧栏 ---------- */
+.plan-panel {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  bottom: 16px;
+  width: 360px;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  z-index: 45;
+  animation: slideUp .18s ease;
+}
+.plan-panel h3 { margin: 0 0 6px; font-size: 15px; padding-right: 24px; }
+.plan-close {
+  position: absolute; top: 10px; right: 12px;
+  border: none; background: none; font-size: 20px;
+  color: var(--muted); cursor: pointer; line-height: 1;
+}
+.plan-close:hover { color: var(--text); }
+
+.plan-disclaimer {
+  margin: 0 0 12px;
+  font-size: 11px;
+  color: #92400E;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  border-radius: 7px;
+  padding: 7px 9px;
+  line-height: 1.5;
+}
+.plan-disclaimer strong { color: #78350F; }
+
+/* 计划切换标签 */
+.plan-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.plan-tab {
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plan-tab:hover { border-color: var(--primary); }
+.plan-tab.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  font-weight: 600;
+}
+
+.plan-actions { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.btn.sm {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.btn.sm.danger:hover { border-color: var(--danger); color: var(--danger); }
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.btn:disabled:hover { border-color: var(--border); color: var(--text); }
+
+.plan-sec { margin-bottom: 16px; }
+.plan-sec-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.plan-sum { font-weight: 400; font-size: 11px; color: #94A3B8; }
+
+/* 修读要求条目 */
+.req-list { display: flex; flex-direction: column; gap: 6px; }
+.req-item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: #F8FAFC;
+  border-left: 3px solid #CBD5E1;
+}
+.req-item.ok { border-left-color: #10B981; background: #F0FDF4; }
+.req-item.ng { border-left-color: #F59E0B; background: #FFFBEB; }
+.req-item.manual { border-left-color: #94A3B8; background: #F8FAFC; }
+.req-item.conflict { border-left-color: var(--danger); background: #FEF2F2; }
+.req-mark { font-weight: 700; font-size: 12px; line-height: 1.4; flex: 0 0 auto; }
+.req-item.ok .req-mark { color: #059669; }
+.req-item.ng .req-mark { color: #D97706; }
+.req-item.conflict .req-mark { color: var(--danger); }
+.req-item.manual .req-mark { color: #94A3B8; }
+.req-body { flex: 1 1 auto; min-width: 0; }
+.req-title { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.req-msg { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.req-bar {
+  height: 4px;
+  background: #E2E8F0;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.req-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #F59E0B;
+  transition: width .35s ease;
+}
+.req-item.ok .req-bar > i { background: #10B981; }
+
+/* 已选课程列表 */
+.picked-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.picked-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #F8FAFC;
+  cursor: pointer;
+  transition: background .15s;
+}
+.picked-item:hover { background: #FEE2E2; }
+.picked-item .pi-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picked-item .pi-meta { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
+.picked-item .pi-x { flex: 0 0 auto; color: #CBD5E1; font-weight: 700; }
+.picked-item:hover .pi-x { color: var(--danger); }
+.picked-empty { font-size: 12px; color: #94A3B8; padding: 8px 0; }
+
+/* 图谱上的选课交互 */
+.node-group.pickable .node-circle {
+  stroke-dasharray: 3 3;
+  stroke-width: 1.6;
+}
+.node-group.picked .node-circle {
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+/* 未选选修课的同心圆外环：提示"可选但未选" */
+.opt-ring {
+  fill: none;
+  stroke: #A78BFA;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+  opacity: .7;
+}
+.node-group:hover .opt-ring { opacity: 1; stroke-width: 1.8; }
+.node-group.picked .opt-ring {
+  stroke: #7C3AED;
+  stroke-width: 2.2;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+/* 轻量提示条 */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 10px);
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(15, 23, 42, .92);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 70;
+  max-width: 80%;
+  text-align: center;
+  line-height: 1.5;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: #B91C1C; }
+.toast.warn { background: #B45309; }
+
+/* 方向冲突时闪烁提示：帮学生定位该退哪一门 */
+@keyframes conflictPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .25; }
+}
+.node-group.conflict-flash .node-circle {
+  stroke: #DC2626;
+  stroke-width: 3.5;
+  animation: conflictPulse .45s ease-in-out 3;
+}
+.node-group.conflict-flash .opt-ring {
+  stroke: #DC2626;
+  stroke-width: 2.5;
+  animation: conflictPulse .45s ease-in-out 3;
+}
+
+@media (max-width: 768px) {
+  .plan-panel {
+    width: calc(100vw - 24px);
+    right: 12px;
+    top: 8px;
+    bottom: 8px;
+  }
+}
+
 /* ---------- 详情 / 缺口面板 ---------- */
 .detail, .gap-panel {
   position: absolute;

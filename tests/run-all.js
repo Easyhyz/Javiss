@@ -6,6 +6,7 @@ const { spawn, spawnSync } = require('child_process');
 const path = require('path');
 const net = require('net');
 const fs = require('fs');
+const os = require('os');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 8787;
@@ -77,11 +78,24 @@ async function main() {
     process.exit(1);
   }
 
+  // 2.5 选课计划单元测试（规则引擎 + 存储层，无需服务）
+  console.log('\n▶ [B2] 选课计划单元测试\n');
+  const planUnit = runNode([path.join(ROOT, 'tests/plan-unit.js')]);
+  if (planUnit.status !== 0) {
+    console.error('\n选课计划单元测试失败');
+    process.exit(1);
+  }
+
   // 3. 启动服务
+  //    选课计划写到临时文件：测试会反复建/删计划，
+  //    绝不能动用户真实的选择（infra/seed/mock/plans.json）。
   console.log('\n▶ [C] 启动服务\n');
+  const testPlansPath = path.join(os.tmpdir(), `javiss-plans-runall-${process.pid}.json`);
+  try { fs.unlinkSync(testPlansPath); } catch {}
   const server = spawn(process.execPath, [path.join(ROOT, 'apps/api/src/server.js')], {
     cwd: ROOT,
     stdio: 'inherit',
+    env: { ...process.env, JAVIS_PLANS_PATH: testPlansPath },
   });
 
   const up = await waitPort(PORT);
@@ -148,6 +162,20 @@ async function main() {
       process.exitCode = 1;
     }
 
+    // 8.6 选课计划真实渲染（同心圆 / 预选 / 方向互斥）
+    //     必须用独立的数据文件，避免测试打乱用户真实的选课计划
+    if (fs.existsSync(CHROME_LEGACY)) {
+      console.log('\n▶ [L] 选课计划渲染验证\n');
+      const planUi = runNode([path.join(ROOT, 'tests/plan-ui.js'), `http://127.0.0.1:${PORT}`]);
+      if (planUi.status !== 0) {
+        console.error('\n选课计划渲染测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      console.log('  跳过：未找到 Chrome');
+      process.exitCode = 1;
+    }
+
     // 9. 灵动岛真实渲染（自动探测 Chrome → Edge，本机只有 Edge也能跑）
     const islandBrowser = findBrowser();
     if (islandBrowser) {
@@ -175,6 +203,8 @@ async function main() {
     }
   } finally {
     server.kill();
+    // 清理测试用的计划数据
+    try { fs.unlinkSync(testPlansPath); } catch {}
   }
 
   console.log('\n' + '='.repeat(60));

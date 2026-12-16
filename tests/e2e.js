@@ -40,6 +40,49 @@ function get(path) {
   });
 }
 
+/**
+ * 发送 JSON 请求（POST / PATCH / DELETE 通用）。
+ * 4xx 不抛异常，而是把状态码与响应体一并返回 ——
+ * 测试需要断言"被正确拒绝"，而不是让异常打断流程。
+ */
+function send(method, path, body) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(path, BASE);
+    const payload = body === undefined ? null : Buffer.from(JSON.stringify(body), 'utf-8');
+    const req = http.request(
+      {
+        hostname: u.hostname,
+        port: u.port,
+        path: u.pathname + u.search,
+        method,
+        headers: payload
+          ? { 'Content-Type': 'application/json', 'Content-Length': payload.length }
+          : {},
+      },
+      (res) => {
+        let data = '';
+        res.on('data', (c) => (data += c));
+        res.on('end', () => {
+          let parsed = data;
+          try {
+            parsed = JSON.parse(data);
+          } catch {
+            /* 非 JSON 响应保留原文 */
+          }
+          resolve({ status: res.statusCode, headers: res.headers, body: parsed });
+        });
+      }
+    );
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+const post = (p, b) => send('POST', p, b);
+const patch = (p, b) => send('PATCH', p, b);
+const del = (p) => send('DELETE', p);
+
 async function main() {
   console.log(`\n=== Javis 端到端自测 (${BASE}) ===\n`);
 
@@ -213,6 +256,66 @@ async function main() {
     '前端 API 请求不读缓存（cache no-store）',
     typeof appjs.body === 'string' && /cache:\s*'no-store'/.test(appjs.body)
   );
+
+  // ---------- 选课计划 ----------
+  console.log('\n[10] 选课计划 API');
+  const rules = await get('/api/plans/zstu-2024-0809/elective-rules');
+  check('选修规则可获取', rules.status === 200);
+  check('规则含 6 个选修组', (rules.body.groups || []).length === 6,
+    `实际 ${(rules.body.groups || []).length}`);
+  check('两个方向互斥已声明',
+    (rules.body.groups || []).filter((g) => g.exclusiveWith).length === 2);
+
+  const plansResp = await get('/api/students/demo-junior/plans');
+  check('计划列表可获取', plansResp.status === 200);
+  check('首次访问自动创建 1 个计划', plansResp.body.plans.length === 1,
+    `实际 ${plansResp.body.plans.length}`);
+  check('声明上限为 3', plansResp.body.maxPlans === 3);
+  check('标记为预案（非正式选课）', plansResp.body.isDraft === true);
+
+  const basePlanId = plansResp.body.activeId;
+
+  // 新建到上限
+  const p2 = await post('/api/students/demo-junior/plans', { name: '测试B' });
+  check('可新建计划', p2.status === 201, `status=${p2.status}`);
+  const p3 = await post('/api/students/demo-junior/plans', { name: '测试C' });
+  check('可建到第 3 个', p3.status === 201);
+  const p4 = await post('/api/students/demo-junior/plans', { name: '测试D' });
+  check('第 4 个被拒绝', p4.status === 409, `status=${p4.status}`);
+
+  // 选课校验
+  const pickOk = await post(`/api/students/demo-junior/plans/${basePlanId}/courses`,
+    { courseId: '58058' });
+  check('可预选选修课', pickOk.status === 200, `status=${pickOk.status}`);
+  check('选课后计划含该课程',
+    (pickOk.body.plan.courseIds || []).includes('58058'));
+
+  const pickDup = await post(`/api/students/demo-junior/plans/${basePlanId}/courses`,
+    { courseId: '58058' });
+  check('重复选课被拒', pickDup.status === 409, `status=${pickDup.status}`);
+
+  const pickMandatory = await post(`/api/students/demo-junior/plans/${basePlanId}/courses`,
+    { courseId: '75005' });
+  check('必修课不能选', pickMandatory.status === 400, `status=${pickMandatory.status}`);
+
+  // 方向互斥
+  await post(`/api/students/demo-junior/plans/${basePlanId}/courses`, { courseId: '58162' });
+  const conflictPick = await post(`/api/students/demo-junior/plans/${basePlanId}/courses`,
+    { courseId: '58071' });
+  check('跨方向选课被拒', conflictPick.status === 400, `status=${conflictPick.status}`);
+  check('拒绝原因提到方向',
+    /方向/.test(JSON.stringify(conflictPick.body)), JSON.stringify(conflictPick.body).slice(0, 120));
+
+  // 退选
+  const unpick = await post(`/api/students/demo-junior/plans/${basePlanId}/courses`,
+    { courseId: '58162', picked: false });
+  check('可退选', unpick.status === 200);
+  check('退选后不含该课程',
+    !(unpick.body.plan.courseIds || []).includes('58162'));
+
+  // 删除保护
+  const del1 = await del(`/api/students/demo-junior/plans/${p2.body.plan.id}`);
+  check('可删除计划', del1.status === 200, `status=${del1.status}`);
 
   // ---------- 汇总 ----------
   console.log('\n' + '='.repeat(48));

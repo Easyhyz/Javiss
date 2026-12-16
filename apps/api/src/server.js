@@ -29,6 +29,7 @@ const core = require('../../../packages/kg-core/src');
 const { MockProvider } = require('../../../packages/providers/src/mock/mock-provider');
 const { getWeather } = require('../../../packages/providers/src/weather');
 const MemoStore = require('../../../packages/providers/src/memo-store');
+const PlanStore = require('../../../packages/providers/src/plan-store');
 const { getSchoolData } = require('../../../packages/providers/src/school-loader');
 const { PLAN_PATH, PUBLIC_DIR, ROOT } = require('../../../packages/providers/src/paths');
 
@@ -464,6 +465,204 @@ async function handleApi(req, res, pathname, query) {
     return sendJson(res, 200, { ok: true, removed: r.removed, total: r.total }, {
       'Cache-Control': 'no-store',
     });
+  }
+
+  // ==================== 选课计划 ====================
+  // 说明：这里的"计划"是学生自己排的**预案**，不是教务系统的正式选课结果。
+  // 所有响应都带 isDraft:true，前端据此提示"仅供规划，不代表已选上课"。
+
+  // 13. 列出某学生的全部选课计划（含每个计划的校验结果）
+  m = pathname.match(/^\/api\/students\/([^/]+)\/plans$/);
+  if (m && method === 'GET') {
+    const studentId = decodeURIComponent(m[1]);
+    const plan = loadPlan();
+    if (!MockProvider.getStudent(studentId)) {
+      return sendError(res, 404, `未找到演示身份: ${studentId}`);
+    }
+
+    const list = PlanStore.ensureDefault(studentId);
+    const enriched = list.map((p) => ({
+      ...p,
+      evaluation: core.evaluateSelection(plan, p.courseIds),
+    }));
+
+    return sendJson(
+      res,
+      200,
+      {
+        studentId,
+        plans: enriched,
+        maxPlans: PlanStore.MAX_PLANS_PER_STUDENT,
+        activeId: (list.find((p) => p.active) || list[0] || {}).id || null,
+        isDraft: true,
+        disclaimer: '选课计划为个人预案，不代表教务系统正式选课结果',
+      },
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  // 14. 新建计划（必须重新匹配：上面的 m 只在 GET 分支内有效）
+  m = pathname.match(/^\/api\/students\/([^/]+)\/plans$/);
+  if (m && method === 'POST') {
+    const studentId = decodeURIComponent(m[1]);
+    if (!MockProvider.getStudent(studentId)) {
+      return sendError(res, 404, `未找到演示身份: ${studentId}`);
+    }
+    let body = {};
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendError(res, 400, e.message);
+    }
+    const r = PlanStore.create(studentId, body);
+    if (!r.ok) {
+      return sendError(res, r.code === 'LIMIT_PLANS' ? 409 : 400, r.error, { code: r.code });
+    }
+    return sendJson(res, 201, { ok: true, plan: r.plan }, { 'Cache-Control': 'no-store' });
+  }
+
+  // 15. 单个计划的读 / 改 / 删
+  m = pathname.match(/^\/api\/students\/([^/]+)\/plans\/([^/]+)$/);
+  if (m) {
+    const studentId = decodeURIComponent(m[1]);
+    const planId = decodeURIComponent(m[2]);
+    const plan = loadPlan();
+
+    if (method === 'GET') {
+      const p = PlanStore.getById(studentId, planId);
+      if (!p) return sendError(res, 404, '未找到该计划');
+      return sendJson(
+        res,
+        200,
+        {
+          plan: p,
+          evaluation: core.evaluateSelection(plan, p.courseIds),
+          isDraft: true,
+        },
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
+    if (method === 'DELETE') {
+      const r = PlanStore.remove(studentId, planId);
+      if (!r.ok) {
+        return sendError(res, r.code === 'NOT_FOUND' ? 404 : 400, r.error, { code: r.code });
+      }
+      return sendJson(res, 200, { ok: true }, { 'Cache-Control': 'no-store' });
+    }
+
+    if (method === 'PATCH') {
+      let body = {};
+      try {
+        body = await readJsonBody(req);
+      } catch (e) {
+        return sendError(res, 400, e.message);
+      }
+      // 重命名
+      if (typeof body.name === 'string') {
+        const r = PlanStore.rename(studentId, planId, body.name);
+        if (!r.ok) return sendError(res, 400, r.error, { code: r.code });
+        return sendJson(res, 200, { ok: true, plan: r.plan }, { 'Cache-Control': 'no-store' });
+      }
+      // 设为激活
+      if (body.active === true) {
+        const r = PlanStore.activate(studentId, planId);
+        if (!r.ok) return sendError(res, 404, r.error, { code: r.code });
+        return sendJson(res, 200, { ok: true, plan: r.plan }, { 'Cache-Control': 'no-store' });
+      }
+      // 整体覆盖课程集合
+      if (Array.isArray(body.courseIds)) {
+        const r = PlanStore.setCourses(studentId, planId, body.courseIds);
+        if (!r.ok) return sendError(res, 400, r.error, { code: r.code });
+        return sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            plan: r.plan,
+            evaluation: core.evaluateSelection(plan, r.plan.courseIds),
+          },
+          { 'Cache-Control': 'no-store' }
+        );
+      }
+      return sendError(res, 400, '请求体需包含 name / active / courseIds 之一');
+    }
+  }
+
+  // 16. 选课 / 退选单门课程（带规则校验）
+  m = pathname.match(/^\/api\/students\/([^/]+)\/plans\/([^/]+)\/courses$/);
+  if (m && method === 'POST') {
+    const studentId = decodeURIComponent(m[1]);
+    const planId = decodeURIComponent(m[2]);
+    const plan = loadPlan();
+    const target = PlanStore.getById(studentId, planId);
+    if (!target) return sendError(res, 404, '未找到该计划');
+
+    let body = {};
+    try {
+      body = await readJsonBody(req);
+    } catch (e) {
+      return sendError(res, 400, e.message);
+    }
+
+    const courseId = String(body.courseId || '').trim();
+    const picked = body.picked !== false; // 默认选中
+
+    if (!courseId) return sendError(res, 400, '缺少 courseId');
+
+    if (picked) {
+      // 选课前先过一遍规则，不合法直接拒绝并说明原因
+      const check = core.canPick(plan, target.courseIds, courseId);
+      if (!check.ok) {
+        return sendError(res, check.code === 'ALREADY_PICKED' ? 409 : 400, check.reason, {
+          code: check.code,
+          conflicting: check.conflicting || null,
+        });
+      }
+    }
+
+    const r = PlanStore.toggleCourse(studentId, planId, courseId, picked);
+    if (!r.ok) return sendError(res, 400, r.error, { code: r.code });
+
+    return sendJson(
+      res,
+      200,
+      {
+        ok: true,
+        plan: r.plan,
+        evaluation: core.evaluateSelection(plan, r.plan.courseIds),
+      },
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  // 17. 复制计划
+  m = pathname.match(/^\/api\/students\/([^/]+)\/plans\/([^/]+)\/duplicate$/);
+  if (m && method === 'POST') {
+    const studentId = decodeURIComponent(m[1]);
+    const planId = decodeURIComponent(m[2]);
+    const r = PlanStore.duplicate(studentId, planId);
+    if (!r.ok) {
+      return sendError(res, r.code === 'LIMIT_PLANS' ? 409 : 400, r.error, { code: r.code });
+    }
+    return sendJson(res, 201, { ok: true, plan: r.plan }, { 'Cache-Control': 'no-store' });
+  }
+
+  // 18. 选课规则元数据（供前端画"修读要求"与同心圆分组）
+  if (pathname === '/api/plans/zstu-2024-0809/elective-rules') {
+    return sendJson(
+      res,
+      200,
+      {
+        groups: core.MAJOR_ELECTIVE_GROUPS,
+        majorRule: core.MAJOR_ELECTIVE_RULE,
+        practiceRule: core.PRACTICE_ELECTIVE_RULE,
+        generalRules: core.GENERAL_ELECTIVE_RULES,
+        coreTongshiRule: core.CORE_TONGSHI_RULE,
+        sensitivity: 'P0_PUBLIC',
+      },
+      { ETag: `"rules-${BUILD_ID}"`, 'Cache-Control': 'public, max-age=0, must-revalidate' }
+    );
   }
 
   return sendError(res, 404, `未知接口: ${pathname}`);

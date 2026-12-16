@@ -74,6 +74,7 @@
 
     <div class="top-actions">
       <select id="studentSelect" aria-label="切换演示身份"></select>
+      <button id="planToggle" class="btn" title="选课计划与修读要求">选课计划</button>
       <button id="toggleEdges" class="btn" title="显示/隐藏推导的先修关系">推导关系</button>
       <button id="toggleLabels" class="btn">课程名</button>
       <button id="resetView" class="btn">复位</button>
@@ -141,6 +142,44 @@
     <button class="gap-close" id="gapClose" aria-label="关闭">×</button>
     <h3>我还差什么</h3>
     <div id="gapContent"></div>
+  </aside>
+
+  <!-- 选课计划侧栏：计划管理 + 修读要求 + 已选清单 -->
+  <aside class="plan-panel" id="planPanel" hidden>
+    <button class="plan-close" id="planClose" aria-label="关闭">×</button>
+
+    <h3>选课计划</h3>
+    <p class="plan-disclaimer" id="planDisclaimer">
+      这里是你的<strong>规划预案</strong>，不代表教务系统已选上课。
+    </p>
+
+    <!-- 计划切换器 -->
+    <div class="plan-tabs" id="planTabs"></div>
+    <div class="plan-actions">
+      <button class="btn sm" id="planNew">＋ 新建</button>
+      <button class="btn sm" id="planDup">复制</button>
+      <button class="btn sm" id="planRename">重命名</button>
+      <button class="btn sm danger" id="planDel">删除</button>
+    </div>
+
+    <!-- 修读要求进度 -->
+    <div class="plan-sec">
+      <div class="plan-sec-title">
+        修读要求
+        <span class="plan-sum" id="planSummary"></span>
+      </div>
+      <div class="req-list" id="reqList"></div>
+    </div>
+
+    <!-- 已选课程 -->
+    <div class="plan-sec">
+      <div class="plan-sec-title">
+        已选课程
+        <span class="plan-sum" id="pickedCount"></span>
+      </div>
+      <div class="picked-list" id="pickedList"></div>
+      <button class="btn sm" id="planClear">清空已选</button>
+    </div>
   </aside>
 </div>
 <script src="/app.js"></script>

@@ -45,6 +45,15 @@ const {
   weekView,
   calendarWeekday,
 } = require('./schedule');
+const { evaluateSelection, evaluateGroup, canPick } = require('./selection');
+const {
+  MAJOR_ELECTIVE_GROUPS,
+  MAJOR_ELECTIVE_RULE,
+  PRACTICE_ELECTIVE_RULE,
+  GENERAL_ELECTIVE_RULES,
+  CORE_TONGSHI_RULE,
+  groupOfCourse,
+} = require('./elective-rules');
 
 module.exports = {
   nodeState,
@@ -90,4 +99,14 @@ module.exports = {
   upcoming,
   weekView,
   calendarWeekday,
+  // 选课计划与修读要求
+  evaluateSelection,
+  evaluateGroup,
+  canPick,
+  MAJOR_ELECTIVE_GROUPS,
+  MAJOR_ELECTIVE_RULE,
+  PRACTICE_ELECTIVE_RULE,
+  GENERAL_ELECTIVE_RULES,
+  CORE_TONGSHI_RULE,
+  groupOfCourse,
 };

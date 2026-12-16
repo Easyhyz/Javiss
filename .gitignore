@@ -9,6 +9,11 @@ node/node.exe
 infra/seed/mock/memos.json
 infra/seed/mock/memos.json.*
 
+# 用户的选课计划（每人最多 3 套预案，属个人数据，不入库；
+#   首次访问学生计划接口时会自动创建"计划 A"）
+infra/seed/mock/plans.json
+infra/seed/mock/plans.json.*
+
 # 个人课表原始 PDF：教务导出件含**姓名与学号**，属个人信息，不入库。
 #   （data/校历/ 不含个人信息，可正常入库；运行时读的是
 #     infra/seed/school/ 下已匿名化的 schedule.json / calendar.json）

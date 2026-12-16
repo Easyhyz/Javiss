@@ -27,6 +27,15 @@ function schedulePath() {
   return process.env.JAVIS_SCHEDULE_PATH || path.join(ROOT, 'infra/seed/school/schedule.json');
 }
 
+/**
+ * 选课计划存储路径。可用 JAVIS_PLANS_PATH 覆盖。
+ * 与备忘同理：这是用户自己编的预案（非官方选课结果），属用户数据，
+ * 不进 MockProvider，也不该入库。
+ */
+function plansPath() {
+  return process.env.JAVIS_PLANS_PATH || path.join(ROOT, 'infra/seed/mock/plans.json');
+}
+
 module.exports = {
   ROOT,
   PLAN_PATH: path.join(ROOT, 'infra/seed/plan/zstu-2024-0809/extracted.fixed.json'),
@@ -39,6 +48,11 @@ module.exports = {
     return memosPath();
   },
   memosPath,
+  // 选课计划：同上，用 getter 便于测试隔离
+  get PLANS_PATH() {
+    return plansPath();
+  },
+  plansPath,
   // 校历/课表：默认文件随仓库提供（校历是公开信息；课表已匿名化），
   // 同样用 getter 让运行时读到最新的环境变量。
   get CALENDAR_PATH() {

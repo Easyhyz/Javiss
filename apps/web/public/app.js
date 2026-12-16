@@ -35,6 +35,17 @@
       memos: [],         // 选中日期的备忘
       day: null,         // 选中日期的详情（课程 + 校历事件 + 教学周）
     },
+
+    // 选课计划：最多 3 个预案，学生可在图谱上预选选修课
+    plan: {
+      open: false,
+      plans: [],        // 该学生的全部计划
+      activeId: null,   // 当前激活的计划 id
+      maxPlans: 3,
+      rules: null,      // 选修规则元数据（分组信息）
+      busy: false,      // 正在提交，避免重复点击
+      error: null,      // 最近一次操作失败的原因
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -131,9 +142,25 @@
       $('detailClose').addEventListener('click', closeDetail);
       $('gapClose').addEventListener('click', () => ($('gapPanel').hidden = true));
 
+      // 选课计划侧栏
+      $('planToggle').addEventListener('click', togglePlanPanel);
+      $('planClose').addEventListener('click', () => {
+        state.plan.open = false;
+        renderPlanPanel();
+      });
+      $('planNew').addEventListener('click', createPlan);
+      $('planDup').addEventListener('click', duplicatePlan);
+      $('planRename').addEventListener('click', renamePlan);
+      $('planDel').addEventListener('click', deletePlan);
+      $('planClear').addEventListener('click', clearPlan);
+
       // 按钮的初始视觉状态必须与 state 一致，
       // 否则用户看到"未激活"的按钮却已经是开着的，第一次点击会关掉它。
       syncToggleButtons();
+
+      // 选修规则与图谱并行加载：规则只影响同心圆与选课校验，
+      // 单独失败也不该阻断图谱显示。
+      await loadElectiveRules();
 
       // 灵动岛与图谱互不依赖：天气失败也不该影响图谱加载，
       // 所以这里并行发起、单独捕获，不放进上面的 Promise.all。
@@ -160,6 +187,9 @@
       state.stateLayer = stateResp;
       state.gap = gapResp.gap;
       state.colors = stateResp.colors;
+
+      // 选课计划与身份绑定：切身份要换成该学生的计划
+      await loadPlans(studentId);
 
       renderSummary();
       renderLegend();
@@ -323,6 +353,25 @@
       nodeStateMap.set(n.id, st);
     }
 
+    // 3.5 选课状态映射：当前激活计划里选了哪些课
+    const activePlan = getActivePlan();
+    const pickedSet = new Set(activePlan ? activePlan.courseIds : []);
+    const rules = state.plan.rules;
+
+    // 判断某门课是否"可选"：是选修性质、且有可选课程清单
+    function electivenessOf(n) {
+      if (!n || n.kind !== 'course') return null;
+      const selectable =
+        n.nature === '选修课' || n.nature === '实践选修' || n.nature === '限选课';
+      if (!selectable) return null;
+
+      // 已通过的不再需要选（已修完）
+      const st = nodeStateMap.get(n.id);
+      if (st === 'excellent' || st === 'good' || st === 'pass') return null;
+
+      return { group: groupOfCourseId(n.id) };
+    }
+
     // 4. 边（先画，压在节点下方）
     const edgesG = svgEl('g', { class: 'edges' });
     const nodeById = new Map(g.nodes.map((n) => [n.id, n]));
@@ -381,6 +430,21 @@
           })
         );
       } else {
+        // 未选中的选修课画同心圆外环：提示"这门可以选，但你还没选"
+        // 环的半径略大于主圆，形成"同心圆"视觉，且不与状态色冲突
+        const elect = electivenessOf(n);
+        const isPicked = pickedSet.has(n.id);
+        if (elect) {
+          grp.classList.add('pickable');
+          if (isPicked) grp.classList.add('picked');
+          grp.appendChild(
+            svgEl('circle', {
+              r: (n.r || 8) + 4,
+              class: 'opt-ring',
+            })
+          );
+        }
+
         grp.appendChild(
           svgEl('circle', {
             r: n.r,
@@ -459,9 +523,29 @@
   }
 
   // ---------- 交互 ----------
+  /**
+   * 点击节点的行为分两种：
+   *   · 选修课（未修完）→ 切换"预选"状态，这是需求里的核心操作
+   *   · 其它课程 / 课程组 → 打开详情面板
+   *
+   * 为什么不给选课加二次确认：预选是低风险操作（只是本地预案），
+   * 且需要反复比较（"选这门还是那门"），加确认会打断比较节奏。
+   * 误选可以再点一次取消，成本很低。
+   */
   function onNodeClick(node) {
+    const selectable = node.kind === 'course' &&
+      (node.nature === '选修课' || node.nature === '实践选修' || node.nature === '限选课');
+
+    // 已修完的选修课不再提供预选（没有意义）
+    const st = state.stateLayer && state.stateLayer.states[node.id];
+    const finished = st && (st.state === 'excellent' || st.state === 'good' || st.state === 'pass');
+
+    if (selectable && !finished) {
+      togglePick(node);
+      return;
+    }
+
     if (state.selectedId === node.id) {
-      // 再次点击取消选中
       state.selectedId = null;
       closeDetail();
       applyHighlight();
@@ -695,7 +779,468 @@
     }
   }
 
+  // ==================== 选课计划 ====================
+  // 三件事：
+  //   1. 加载/切换最多 3 个计划
+  //   2. 在图谱上点选/退选选修课（同心圆表示）
+  //   3. 侧栏实时展示"修读要求还差什么"
+
+  /** 取当前激活的计划对象 */
+  function getActivePlan() {
+    const list = state.plan.plans || [];
+    return list.find((p) => p.id === state.plan.activeId) || list[0] || null;
+  }
+
+  /** 加载某学生的计划列表（切身份时调用） */
+  async function loadPlans(studentId) {
+    try {
+      const resp = await api(`/api/students/${encodeURIComponent(studentId)}/plans`);
+      state.plan.plans = resp.plans || [];
+      state.plan.maxPlans = resp.maxPlans || 3;
+      state.plan.activeId = resp.activeId;
+      renderPlanPanel();
+    } catch (err) {
+      console.error('[plan] 加载失败', err);
+      state.plan.error = err.message;
+    }
+  }
+
+  /** 加载选修规则元数据（只加载一次） */
+  async function loadElectiveRules() {
+    if (state.plan.rules) return;
+    try {
+      state.plan.rules = await api('/api/plans/zstu-2024-0809/elective-rules');
+    } catch (err) {
+      console.warn('[plan] 规则加载失败', err);
+    }
+  }
+
+  /** 查某门课属于哪个选修组（用规则元数据，不依赖图谱节点字段） */
+  function groupOfCourseId(courseId) {
+    const rules = state.plan.rules;
+    if (!rules || !rules.groups) return null;
+    for (const grp of rules.groups) {
+      if (grp.courses && grp.courses.includes(String(courseId))) return grp;
+    }
+    return null;
+  }
+
+  /**
+   * 本地预检"方向互斥"。
+   *
+   * 与后端 canPick 同规则，但放前端是为了**立即反馈**：
+   * 让学生点下去的瞬间就知道"这条路和已选的方向冲突"，
+   * 而不是等一个网络往返后看到节点闪一下又弹回去。
+   * 后端仍会再校验一次（前端的检查只影响体验，不承担正确性）。
+   *
+   * @returns {null | {message:string, ids:string[]}}
+   */
+  function findDirectionConflict(pickedIds, candidateId) {
+    const grp = groupOfCourseId(candidateId);
+    if (!grp || !grp.exclusiveWith) return null;
+
+    const other = (state.plan.rules.groups || []).find(
+      (g) => g.group === grp.exclusiveWith
+    );
+    if (!other) return null;
+
+    const conflicting = pickedIds.filter((id) => other.courses.includes(String(id)));
+    if (!conflicting.length) return null;
+
+    const names = conflicting
+      .map((id) => {
+        const n = state.graph && state.graph.nodes.find((x) => x.id === id);
+        return n ? n.name : id;
+      })
+      .slice(0, 3);
+    const more = conflicting.length > 3 ? ' 等' : '';
+
+    return {
+      message:
+        `「${grp.name}」与已选的「${other.name}」互斥。` +
+        `要换方向请先退掉：${names.join('、')}${more}`,
+      ids: conflicting,
+    };
+  }
+
+  /** 短暂高亮冲突的节点，帮学生定位该退哪门 */
+  function flashConflict(ids) {
+    const svg = $('graph');
+    if (!svg) return;
+    for (const id of ids) {
+      const el = svg.querySelector(`.node-group[data-id="${id}"]`);
+      if (!el) continue;
+      el.classList.add('conflict-flash');
+      setTimeout(() => el.classList.remove('conflict-flash'), 1400);
+    }
+  }
+
+  /**
+   * 切换某门选修课的预选状态。
+   *
+   * 策略分两种情况：
+   *   · 普通选择/取消 → 乐观更新（先改本地立即重绘，再发请求）
+   *     预选是高频操作，等网络往返会让界面显得迟钝。
+   *   · 可能违反方向互斥 → 先做本地预检，直接拒绝并说明
+   *     这类强约束不该让节点先"闪一下选中"再退回，
+   *     那会让人误以为已经选上了。
+   */
+  async function togglePick(node) {
+    // 请求进行中时再点，给个明确反馈而不是静默忽略。
+    // 静默忽略会让用户以为"点了没反应"，进而反复点击。
+    if (state.plan.busy) {
+      toast('上一个操作还在提交，请稍候再点', 'warn');
+      return;
+    }
+    const plan = getActivePlan();
+    if (!plan) {
+      toast('还没有选课计划', 'warn');
+      return;
+    }
+
+    const picked = plan.courseIds.includes(node.id);
+
+    // —— 本地预检：方向互斥 ——
+    // 只在"选中"时检查；取消永远允许。
+    if (!picked) {
+      const conflict = findDirectionConflict(plan.courseIds, node.id);
+      if (conflict) {
+        toast(conflict.message, 'err');
+        // 高亮冲突的另一门课，让学生知道该退哪一门
+        flashConflict(conflict.ids);
+        return;
+      }
+    }
+
+    const nextIds = picked
+      ? plan.courseIds.filter((id) => id !== node.id)
+      : plan.courseIds.concat(node.id);
+
+    // —— 乐观更新 ——
+    const snapshot = plan.courseIds.slice();
+    plan.courseIds = nextIds;
+    render();
+
+    state.plan.busy = true;
+    try {
+      const r = await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(plan.id)}/courses`,
+        'POST',
+        { courseId: node.id, picked: !picked }
+      );
+      // 用服务端返回的权威结果替换本地推测
+      plan.courseIds = r.plan.courseIds;
+      plan.evaluation = r.evaluation;
+      const p = state.plan.plans.find((x) => x.id === plan.id);
+      if (p) p.evaluation = r.evaluation;
+
+      render();
+      renderPlanPanel();
+      toast(
+        picked ? `已取消「${node.name}」` : `已加入「${node.name}」`,
+        'ok'
+      );
+    } catch (err) {
+      // —— 回滚 ——
+      plan.courseIds = snapshot;
+      render();
+      renderPlanPanel();
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  /** 渲染侧栏：计划标签 + 修读要求 + 已选清单 */
+  function renderPlanPanel() {
+    const panel = $('planPanel');
+    if (panel) panel.hidden = !state.plan.open;
+    const btn = $('planToggle');
+    if (btn) btn.classList.toggle('active', state.plan.open);
+
+    const plans = state.plan.plans || [];
+    const active = getActivePlan();
+
+    // ---- 计划标签 ----
+    const tabs = $('planTabs');
+    if (tabs) {
+      tabs.innerHTML = '';
+      if (!plans.length) {
+        tabs.innerHTML = '<span class="picked-empty">暂无计划</span>';
+      }
+      for (const p of plans) {
+        const t = document.createElement('button');
+        t.className = 'plan-tab' + (active && p.id === active.id ? ' active' : '');
+        const cnt = (p.courseIds || []).length;
+        t.textContent = `${p.name}${cnt ? ` (${cnt})` : ''}`;
+        t.title = `${p.name}｜已选 ${cnt} 门`;
+        t.addEventListener('click', () => switchPlan(p.id));
+        tabs.appendChild(t);
+      }
+    }
+
+    // ---- 按钮可用性 ----
+    const atLimit = plans.length >= state.plan.maxPlans;
+    if ($('planNew')) {
+      $('planNew').disabled = atLimit;
+      $('planNew').title = atLimit
+        ? `最多 ${state.plan.maxPlans} 个计划，请先删除一个`
+        : '新建一个选课计划';
+    }
+    if ($('planDel')) {
+      $('planDel').disabled = plans.length <= 1;
+      $('planDel').title = plans.length <= 1 ? '至少保留一个计划' : '删除当前计划';
+    }
+
+    // ---- 修读要求 ----
+    const reqList = $('reqList');
+    const evalResult = active && active.evaluation;
+    if (reqList) {
+      reqList.innerHTML = '';
+      if (!evalResult) {
+        reqList.innerHTML = '<span class="picked-empty">暂无数据</span>';
+      } else {
+        for (const r of evalResult.requirements) {
+          reqList.appendChild(buildReqItem(r));
+        }
+      }
+    }
+    if ($('planSummary')) {
+      $('planSummary').textContent = evalResult ? evalResult.summary : '';
+    }
+
+    // ---- 已选课程 ----
+    const pickedBox = $('pickedList');
+    if (pickedBox) {
+      pickedBox.innerHTML = '';
+      const ids = active ? active.courseIds || [] : [];
+      if (!ids.length) {
+        pickedBox.innerHTML =
+          '<div class="picked-empty">还没选课。在图上点击紫色虚线圈的选修课即可预选。</div>';
+      } else {
+        // 按学期排序，和实际排课的节奏一致
+        const nodes = ids
+          .map((id) => (state.graph ? state.graph.nodes.find((n) => n.id === id) : null))
+          .filter(Boolean)
+          .sort((a, b) => (a.semester || 99) - (b.semester || 99));
+
+        for (const n of nodes) {
+          const row = document.createElement('div');
+          row.className = 'picked-item';
+          row.title = '点击退选';
+          row.innerHTML = `
+            <span class="pi-name">${esc(n.name)}</span>
+            <span class="pi-meta">${n.credit} 学分 · 第${n.semester || '-'}学期</span>
+            <span class="pi-x">✕</span>`;
+          row.addEventListener('click', () => togglePick(n));
+          pickedBox.appendChild(row);
+        }
+      }
+    }
+    if ($('pickedCount')) {
+      const ids = active ? active.courseIds || [] : [];
+      const credits = ids
+        .map((id) => (state.graph ? state.graph.nodes.find((n) => n.id === id) : null))
+        .filter(Boolean)
+        .reduce((s, n) => s + (n.credit || 0), 0);
+      $('pickedCount').textContent = ids.length
+        ? `${ids.length} 门 · ${Math.round(credits * 100) / 100} 学分`
+        : '';
+    }
+  }
+
+  /** 构造一条"修读要求"的 DOM */
+  function buildReqItem(r) {
+    const div = document.createElement('div');
+    let cls = 'req-item ';
+    let mark = '○';
+    if (r.conflict) {
+      cls += 'conflict';
+      mark = '!';
+    } else if (r.needsManual) {
+      cls += 'manual';
+      mark = '?';
+    } else if (r.ok) {
+      cls += 'ok';
+      mark = '✓';
+    } else {
+      cls += 'ng';
+      mark = '○';
+    }
+    div.className = cls;
+    div.title = r.message || '';
+
+    // 进度条：有明确学分要求的才画
+    let bar = '';
+    if (!r.needsManual && r.minCredits > 0) {
+      const pct = Math.min(100, Math.round(((r.credits || 0) / r.minCredits) * 100));
+      bar = `<div class="req-bar"><i style="width:${pct}%"></i></div>`;
+    }
+
+    div.innerHTML = `
+      <span class="req-mark">${mark}</span>
+      <span class="req-body">
+        <div class="req-title">${esc(r.title)}</div>
+        <div class="req-msg">${esc(r.message || '')}</div>
+        ${bar}
+      </span>`;
+    return div;
+  }
+
+  /** 切换激活计划 */
+  async function switchPlan(planId) {
+    if (planId === state.plan.activeId || state.plan.busy) return;
+    state.plan.busy = true;
+    try {
+      await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(planId)}`,
+        'PATCH',
+        { active: true }
+      );
+      state.plan.activeId = planId;
+      const p = state.plan.plans.find((x) => x.id === planId);
+      if (p) p.active = true;
+      for (const x of state.plan.plans) if (x.id !== planId) x.active = false;
+      render();
+      renderPlanPanel();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  async function createPlan() {
+    if (state.plan.busy) return;
+    // 让用户先起个名，避免三个"计划 A/B/C"分不清
+    const name = prompt('给新计划起个名字（可留空自动命名）', '');
+    if (name === null) return; // 取消
+    state.plan.busy = true;
+    try {
+      const r = await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans`,
+        'POST',
+        { name: name.trim(), active: true }
+      );
+      await loadPlans(state.currentStudent);
+      state.plan.activeId = r.plan.id;
+      await loadPlans(state.currentStudent);
+      render();
+      renderPlanPanel();
+      toast(`已创建「${r.plan.name}」`, 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  async function duplicatePlan() {
+    const active = getActivePlan();
+    if (!active || state.plan.busy) return;
+    state.plan.busy = true;
+    try {
+      const r = await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}/duplicate`,
+        'POST',
+        {}
+      );
+      await loadPlans(state.currentStudent);
+      toast(`已复制为「${r.plan.name}」`, 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  async function renamePlan() {
+    const active = getActivePlan();
+    if (!active || state.plan.busy) return;
+    const name = prompt('新的计划名称', active.name);
+    if (name === null || !name.trim() || name.trim() === active.name) return;
+    state.plan.busy = true;
+    try {
+      await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}`,
+        'PATCH',
+        { name: name.trim() }
+      );
+      await loadPlans(state.currentStudent);
+      renderPlanPanel();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  async function deletePlan() {
+    const active = getActivePlan();
+    if (!active || state.plan.busy) return;
+    if (!confirm(`确定删除计划「${active.name}」？此操作不可撤销。`)) return;
+    state.plan.busy = true;
+    try {
+      await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}`,
+        'DELETE'
+      );
+      await loadPlans(state.currentStudent);
+      render();
+      toast('已删除', 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  async function clearPlan() {
+    const active = getActivePlan();
+    if (!active || !active.courseIds.length || state.plan.busy) return;
+    if (!confirm('清空当前计划的所有已选课程？')) return;
+    state.plan.busy = true;
+    try {
+      await apiSend(
+        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}`,
+        'PATCH',
+        { courseIds: [] }
+      );
+      active.courseIds = [];
+      active.evaluation = null;
+      await loadPlans(state.currentStudent);
+      render();
+      toast('已清空', 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      state.plan.busy = false;
+    }
+  }
+
+  /** 轻量提示条（比 alert 不打断操作） */
+  let toastTimer = null;
+  function toast(msg, kind = 'ok') {
+    let el = $('toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.className = 'toast';
+      document.querySelector('.canvas-wrap').appendChild(el);
+    }
+    el.textContent = msg;
+    el.className = `toast show ${kind}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
   // ---------- 视图操作 ----------
+  /** 展开/收起选课计划侧栏 */
+  function togglePlanPanel() {
+    state.plan.open = !state.plan.open;
+    renderPlanPanel();
+  }
+
   /** 让按钮的 active 类始终反映真实 state */
   function syncToggleButtons() {
     $('toggleLabels').classList.toggle('active', state.showLabels);

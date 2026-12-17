@@ -62,7 +62,9 @@ function buildGraph() {
 
   // 标签位置也在服务端算好：它依赖节点坐标，且需要全局避让，
   // 放前端算会导致每次渲染结果不一致，且多端实现易分歧。
-  const labels = core.layoutLabels(lay.nodes, { includeRequirements: true });
+  // 类别簇的中心节点也要作为障碍，否则标签可能压到中心上。
+  const obstacles = (lay.categories || []).map((c) => ({ x: c.x, y: c.y, r: c.r }));
+  const labels = core.layoutLabels(lay.nodes, { includeRequirements: true, obstacles });
 
   const nodes = lay.nodes.map((n) => ({
     ...n,
@@ -83,6 +85,10 @@ function buildGraph() {
     canvas: { width: lay.width, height: lay.height },
     lanes: lay.lanes,
     semesterTicks: lay.semesterTicks,
+    contentHeight: lay.contentHeight,
+    // 选修类别簇：中心 + 成员课程号，前端据此画放射连线与中心节点
+    categories: lay.categories || [],
+    electiveZone: lay.electiveZone || null,
     sensitivity: 'P0_PUBLIC',
     source: 'static_asset',
   };
@@ -655,6 +661,10 @@ async function handleApi(req, res, pathname, query) {
       200,
       {
         groups: core.MAJOR_ELECTIVE_GROUPS,
+        practiceGroups: core.PRACTICE_ELECTIVE_GROUPS,
+        // categories 是给前端画"选修分类图例"用的精简版：
+        // 只含标识/简称/颜色/环样式/门槛，不含完整课程号列表的重复字段。
+        categories: core.electiveCategories(),
         majorRule: core.MAJOR_ELECTIVE_RULE,
         practiceRule: core.PRACTICE_ELECTIVE_RULE,
         generalRules: core.GENERAL_ELECTIVE_RULES,

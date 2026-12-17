@@ -15,6 +15,8 @@
 
 const {
   MAJOR_ELECTIVE_GROUPS,
+  PRACTICE_ELECTIVE_GROUPS,
+  ALL_ELECTIVE_GROUPS,
   MAJOR_ELECTIVE_RULE,
   PRACTICE_ELECTIVE_RULE,
   GENERAL_ELECTIVE_RULES,
@@ -83,8 +85,13 @@ function evaluateSelection(plan, pickedIds) {
   const module1Credits = round2(module1Groups.reduce((s, g) => s + g.credits, 0));
   const module2Credits = round2(module2Groups.reduce((s, g) => s + g.credits, 0));
 
-  // "其他课程" = 专业课选修里不属于任何模块组的部分
-  const otherPicked = majorPicked.filter((n) => !groupOfCourse(n.id));
+  // "其他课程" = 归入 major-other 组的课程。
+  // 注意：现在「其他」也是一个显式分组（PDF 的「3) 其他」），
+  // 所以不能再用"不属于任何组"来推断 —— 那样会永远得到 0。
+  const otherGroup = majorGroups.find((g) => g.group === 'major-other');
+  const otherPicked = majorPicked.filter(
+    (n) => (groupOfCourse(n.id) || {}).group === 'major-other'
+  );
   const otherCredits = round2(otherPicked.reduce((s, n) => s + (n.credit || 0), 0));
 
   // ---------- 2. 模块课2 方向互斥 ----------
@@ -104,11 +111,28 @@ function evaluateSelection(plan, pickedIds) {
   const directionDone = module2Groups.some((g) => g.ok);
 
   // ---------- 3. 实践选修 ----------
+  // 实践选修同样有模块结构（程序语言/实用技术/两个方向/其他），
+  // 之前只算了总学分，没有按子模块校验 —— 现在补上。
   const practicePicked = picked.filter(
     (n) => n.module === '实践教学环节' && n.nature === '实践选修'
   );
+  const practiceGroups = PRACTICE_ELECTIVE_GROUPS.map((g) => evaluateGroup(g, practicePicked));
   const practiceCredits = round2(practicePicked.reduce((s, n) => s + (n.credit || 0), 0));
   const practiceOk = practiceCredits >= PRACTICE_ELECTIVE_RULE.totalMinCredits;
+
+  const practiceModule1 = practiceGroups.filter((g) => g.group.startsWith('practice-module1-'));
+  const practiceModule2 = practiceGroups.filter((g) => g.group.startsWith('practice-module2-'));
+  const practiceDirectionsPicked = practiceModule2.filter((g) => g.pickedCount > 0);
+  const practiceDirectionConflict =
+    practiceDirectionsPicked.length > 1
+      ? {
+          groups: practiceDirectionsPicked.map((g) => g.group),
+          names: practiceDirectionsPicked.map((g) => g.name),
+          message:
+            '实践选修的模块课2 也要求「选定一个方向」，当前两个方向都有选课。请只保留一个方向。',
+        }
+      : null;
+  const practiceDirectionDone = practiceModule2.some((g) => g.ok);
 
   // ---------- 4. 专业选修总学分 ----------
   const majorTotalOk = majorCredits >= MAJOR_ELECTIVE_RULE.totalMinCredits;
@@ -158,7 +182,7 @@ function evaluateSelection(plan, pickedIds) {
   requirements.push({
     id: 'major-other',
     scope: 'major',
-    title: '模块课之外的其他专业选修',
+    title: '其他专业选修（模块课之外）',
     kind: 'min-credits',
     minCredits: MAJOR_ELECTIVE_RULE.otherMinCredits,
     credits: otherCredits,
@@ -183,11 +207,47 @@ function evaluateSelection(plan, pickedIds) {
     message: `当前 ${majorCredits} / ${MAJOR_ELECTIVE_RULE.totalMinCredits} 学分`,
   });
 
-  // 5.5 实践选修
+  // 5.5 实践选修（子模块）
+  for (const g of practiceModule1) {
+    requirements.push({
+      id: g.group,
+      scope: 'practice',
+      title: g.name,
+      kind: 'min-credits',
+      minCredits: g.minCredits,
+      credits: g.credits,
+      ok: g.ok,
+      remainingCredits: g.remainingCredits,
+      message: g.ok
+        ? `已满足（${g.credits}/${g.minCredits} 学分）`
+        : `还需 ${g.remainingCredits} 学分（当前 ${g.credits}/${g.minCredits}）`,
+      pickedIds: g.pickedIds,
+    });
+  }
+  requirements.push({
+    id: 'practice-module2-direction',
+    scope: 'practice',
+    title: '实践模块课2 · 选定方向 ≥4 学分',
+    kind: 'one-direction',
+    minCredits: 4,
+    credits: round2(Math.max(...practiceModule2.map((g) => g.credits), 0)),
+    ok: practiceDirectionDone && !practiceDirectionConflict,
+    conflict: practiceDirectionConflict,
+    message: practiceDirectionConflict
+      ? practiceDirectionConflict.message
+      : practiceDirectionDone
+        ? '已选定方向并满足学分要求'
+        : `请选定一个方向并修满 4 学分（当前最多 ${round2(
+            Math.max(...practiceModule2.map((g) => g.credits), 0)
+          )}）`,
+    groups: practiceModule2,
+  });
+
+  // 5.6 实践选修总学分
   requirements.push({
     id: 'practice-total',
     scope: 'practice',
-    title: '实践教学环节选修',
+    title: '实践教学环节选修总学分',
     kind: 'min-credits',
     minCredits: PRACTICE_ELECTIVE_RULE.totalMinCredits,
     credits: practiceCredits,
@@ -257,8 +317,10 @@ function evaluateSelection(plan, pickedIds) {
       practiceCredits,
       allCredits: round2(picked.reduce((s, n) => s + (n.credit || 0), 0)),
     },
-    directionConflict,
+    directionConflict: directionConflict || practiceDirectionConflict,
     requirements,
+    majorGroups,
+    practiceGroups,
     // ok 只表示"能自动判定的部分全部满足"；通识那几条需要人工核对
     ok: blocking.length === 0,
     blockingCount: blocking.length,
@@ -297,11 +359,12 @@ function canPick(plan, pickedIds, courseId) {
     return { ok: false, reason: '必修课无需选课', code: 'NOT_ELECTIVE' };
   }
 
-  // 模块课2 方向互斥：若已选另一个方向的课，再选本方向需要先清空
+  // 模块课2 方向互斥：若已选另一个方向的课，再选本方向需要先清空。
+  // 专业课与实践选修各有一对方向，统一在 ALL_ELECTIVE_GROUPS 里查。
   const group = groupOfCourse(cid);
   if (group && group.exclusiveWith) {
     const otherGroupCourses = new Set(
-      (MAJOR_ELECTIVE_GROUPS.find((g) => g.group === group.exclusiveWith) || { courses: [] })
+      (ALL_ELECTIVE_GROUPS.find((g) => g.group === group.exclusiveWith) || { courses: [] })
         .courses
     );
     const conflicting = [...idSet].filter((id) => otherGroupCourses.has(id));

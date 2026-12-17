@@ -176,6 +176,45 @@ async function main() {
       process.exitCode = 1;
     }
 
+    // 8.7 选修课分类同心圆 + 成绩换算（同类同色 / 异类异色 / 图例筛选）
+    if (fs.existsSync(CHROME_LEGACY)) {
+      console.log('\n▶ [M] 选修分类同心圆验证\n');
+      const catUi = runNode([path.join(ROOT, 'tests/elective-cat.js'), `http://127.0.0.1:${PORT}`]);
+      if (catUi.status !== 0) {
+        console.error('\n选修分类渲染测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      console.log('  跳过：未找到 Chrome');
+      process.exitCode = 1;
+    }
+
+    // 8.8 图谱左键拖动（平移 + 不误触发点击）
+    if (fs.existsSync(CHROME_LEGACY)) {
+      console.log('\n▶ [N] 图谱左键拖动验证\n');
+      const dragUi = runNode([path.join(ROOT, 'tests/drag.js'), `http://127.0.0.1:${PORT}`]);
+      if (dragUi.status !== 0) {
+        console.error('\n图谱拖动测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      console.log('  跳过：未找到 Chrome');
+      process.exitCode = 1;
+    }
+
+    // 8.9 画布缩放（按钮 + Ctrl+滚轮）
+    if (fs.existsSync(CHROME_LEGACY)) {
+      console.log('\n▶ [O] 画布缩放验证\n');
+      const zoomUi = runNode([path.join(ROOT, 'tests/zoom.js'), `http://127.0.0.1:${PORT}`]);
+      if (zoomUi.status !== 0) {
+        console.error('\n画布缩放测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      console.log('  跳过：未找到 Chrome');
+      process.exitCode = 1;
+    }
+
     // 9. 灵动岛真实渲染（自动探测 Chrome → Edge，本机只有 Edge也能跑）
     const islandBrowser = findBrowser();
     if (islandBrowser) {

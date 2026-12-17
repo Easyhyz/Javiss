@@ -80,9 +80,19 @@ const course = { kind: 'course', credit: 3 };
 eq('无记录 → 未修', core.nodeState(course, undefined), 'unlearned');
 eq('在修 → ongoing', core.nodeState(course, { status: 'ongoing' }), 'ongoing');
 eq('挂科 → failed', core.nodeState(course, { status: 'failed', score: 45 }), 'failed');
-eq('GPA 3.8 → 优秀', core.nodeState(course, { status: 'passed', gpa: 3.8 }), 'excellent');
-eq('GPA 3.0 → 良好', core.nodeState(course, { status: 'passed', gpa: 3.0 }), 'good');
+// 阈值按「分数」判定（60/75/90），GPA 只作回退。
+// 换算规则：(score-50)/10，所以 90分=4.0、75分=2.5、60分=1.0
+eq('90 分 → 优秀', core.nodeState(course, { status: 'passed', score: 90, gpa: 4.0 }), 'excellent');
+eq('89 分 → 良好', core.nodeState(course, { status: 'passed', score: 89, gpa: 3.9 }), 'good');
+eq('75 分 → 良好', core.nodeState(course, { status: 'passed', score: 75, gpa: 2.5 }), 'good');
+eq('74 分 → 及格', core.nodeState(course, { status: 'passed', score: 74, gpa: 2.4 }), 'pass');
+eq('60 分 → 及格', core.nodeState(course, { status: 'passed', score: 60, gpa: 1.0 }), 'pass');
+// 只有 GPA 时按 GPA 回退（4.0/2.5/1.0 为对应阈值）
+eq('GPA 4.0 → 优秀', core.nodeState(course, { status: 'passed', gpa: 4.0 }), 'excellent');
+eq('GPA 3.8 → 良好', core.nodeState(course, { status: 'passed', gpa: 3.8 }), 'good');
+eq('GPA 2.5 → 良好', core.nodeState(course, { status: 'passed', gpa: 2.5 }), 'good');
 eq('GPA 1.5 → 及格', core.nodeState(course, { status: 'passed', gpa: 1.5 }), 'pass');
+eq('GPA 0.9 → 挂科', core.nodeState(course, { status: 'passed', gpa: 0.9 }), 'failed');
 eq('计划外 → extraplan', core.nodeState(course, { status: 'passed', gpa: 3 }, false), 'extraplan');
 
 console.log('\n[6] 颜色配置完整性');
@@ -95,11 +105,25 @@ ok('颜色不是唯一编码（有 icon 或 label）',
 
 // ============ 7. GPA 换算 ============
 console.log('\n[7] 分数 → 绩点');
-eq('95 → 4.0', scoreToGpa(95), 4.0);
-eq('86 → 3.7', scoreToGpa(86), 3.7);
-eq('76 → 2.7', scoreToGpa(76), 2.7);
+// 换算规则：60→1.0，90→4.0，91→4.1，每分 +0.1，无上限
 eq('60 → 1.0', scoreToGpa(60), 1.0);
+eq('61 → 1.1', scoreToGpa(61), 1.1);
+eq('75 → 2.5', scoreToGpa(75), 2.5);
+eq('85 → 3.5', scoreToGpa(85), 3.5);
+eq('89 → 3.9', scoreToGpa(89), 3.9);
+eq('90 → 4.0', scoreToGpa(90), 4.0);
+eq('91 → 4.1', scoreToGpa(91), 4.1);
+eq('95 → 4.5', scoreToGpa(95), 4.5);
+eq('100 → 5.0（无上限）', scoreToGpa(100), 5.0);
 eq('59 → 0', scoreToGpa(59), 0);
+eq('0 → 0', scoreToGpa(0), 0);
+eq('非法输入 → 0', scoreToGpa(NaN), 0);
+ok('换算连续：每分恰好 +0.1',
+  [60, 61, 62, 70, 80, 90, 91, 99].every((s) => {
+    const a = scoreToGpa(s);
+    const b = scoreToGpa(s + 1);
+    return Math.abs((b - a) - 0.1) < 1e-9;
+  }));
 
 // ============ 8. 确定性随机（Mock 可复现） ============
 console.log('\n[8] Mock 数据可复现性');

@@ -25,6 +25,16 @@
     selectedId: null,
     colors: {},
 
+    // 画布缩放：zoom 是相对原始大小的倍数（1 = 100%）
+    // 实现方式：保持 SVG 的 viewBox 不变，只改 width/height，
+    // 这样节点坐标（逻辑单位）完全不用动，缩放只影响渲染尺寸。
+    zoom: {
+      value: 1,
+      min: 0.4,
+      max: 2.2,
+      step: 0.12,
+    },
+
     // 灵动岛：折叠态显示天气，展开后是日历 + 当日课程/校历 + 备忘
     island: {
       open: false,
@@ -42,9 +52,10 @@
       plans: [],        // 该学生的全部计划
       activeId: null,   // 当前激活的计划 id
       maxPlans: 3,
-      rules: null,      // 选修规则元数据（分组信息）
+      rules: null,      // 选修规则元数据（分组信息 + 分类色）
       busy: false,      // 正在提交，避免重复点击
       error: null,      // 最近一次操作失败的原因
+      hiddenCategories: new Set(), // 被隐藏的选修分类（点击图例切换）
     },
   };
 
@@ -157,6 +168,13 @@
       // 按钮的初始视觉状态必须与 state 一致，
       // 否则用户看到"未激活"的按钮却已经是开着的，第一次点击会关掉它。
       syncToggleButtons();
+
+      // 左键拖动平移画布（仅动画后绑一次，避免重复监听）
+      initCanvasDrag();
+
+      // 缩放：按钮 + Ctrl/⌘+滚轮
+      initCanvasZoom();
+      updateZoomLabel();
 
       // 选修规则与图谱并行加载：规则只影响同心圆与选课校验，
       // 单独失败也不该阻断图谱显示。
@@ -295,9 +313,12 @@
 
     const W = g.canvas.width;
     const H = g.canvas.height;
+    // viewBox 永远保持逻辑尺寸，只改 width/height 做缩放：
+    // 节点坐标、标签位置、连线全都按逻辑单位写，缩放时无需重算。
+    const z = state.zoom.value;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.setAttribute('width', W);
-    svg.setAttribute('height', H);
+    svg.setAttribute('width', Math.round(W * z));
+    svg.setAttribute('height', Math.round(H * z));
     svg.innerHTML = '';
 
     // defs：箭头 + 阴影
@@ -323,14 +344,28 @@
         svgEl('text', { x: 8, y: lane.y + 16, class: 'lane-label' })
       ).textContent = `${lane.module} · ${lane.totalCredits}学分`;
     });
+    // 选修课分组区背景（同类选修课聚在这里形成放射状图）
+    if (g.electiveZone) {
+      lanesG.appendChild(
+        svgEl('rect', {
+          x: 0, y: g.electiveZone.y,
+          width: W, height: g.electiveZone.height,
+          class: 'elective-zone-bg',
+        })
+      );
+      lanesG.appendChild(
+        svgEl('text', { x: 12, y: g.electiveZone.y + 22, class: 'elective-zone-label' })
+      ).textContent = '选修课分组 · 同类课程聚为一簇，中心为类别';
+    }
     svg.appendChild(lanesG);
 
-    // 2. 学期分隔线与标签
+    // 2. 学期分隔线与标签（只画到学期网格底部，不穿过选修分组区）
     const semG = svgEl('g', { class: 'semesters' });
+    const gridBottom = g.contentHeight ? g.contentHeight - 6 : H - 10;
     for (const tick of g.semesterTicks || []) {
       semG.appendChild(
         svgEl('line', {
-          x1: tick.x - 60, y1: 30, x2: tick.x - 60, y2: H - 10,
+          x1: tick.x - 60, y1: 30, x2: tick.x - 60, y2: gridBottom,
           class: 'sem-line',
         })
       );
@@ -358,7 +393,8 @@
     const pickedSet = new Set(activePlan ? activePlan.courseIds : []);
     const rules = state.plan.rules;
 
-    // 判断某门课是否"可选"：是选修性质、且有可选课程清单
+    // 判断某门课是否"可选"：是选修性质、且有可选课程清单。
+    // 返回值里的 group 带该组的分类色与环样式，用于"同类同色"。
     function electivenessOf(n) {
       if (!n || n.kind !== 'course') return null;
       const selectable =
@@ -396,12 +432,38 @@
     }
     svg.appendChild(edgesG);
 
+    // 5.5 选修类别簇的放射连线（中心 → 各门课）
+    // 这是"同类课形成图结构"的关键：把散点连成以类别为中心的星形图。
+    const catLinksG = svgEl('g', { class: 'cat-links' });
+    for (const cat of g.categories || []) {
+      const hiddenCat = state.plan.hiddenCategories.has(cat.group);
+      if (hiddenCat) continue;
+      for (const cid of cat.courses || []) {
+        const n = nodeById.get(cid);
+        if (!n) continue;
+        const line = svgEl('line', {
+          x1: cat.x,
+          y1: cat.y,
+          x2: n.x,
+          y2: n.y,
+          stroke: cat.color,
+          class: 'cat-link' + (pickedSet.has(cid) ? ' picked' : ''),
+        });
+        line.dataset.group = cat.group;
+        line.dataset.course = cid;
+        catLinksG.appendChild(line);
+      }
+    }
+    svg.appendChild(catLinksG);
+
     // 5. 节点
     const nodesG = svgEl('g', { class: 'nodes' });
     const labelLayer = [];
     for (const n of g.nodes) {
       const st = nodeStateMap.get(n.id);
       if (state.hiddenStates.has(st)) continue;
+      // 被"分类图例"关掉的类别，整簇（节点+连线+中心）一起隐藏
+      if (n.clusterId && state.plan.hiddenCategories.has(n.clusterId)) continue;
 
       const c = state.colors[st] || state.colors.unlearned;
       const rec = sl && sl.states[n.id];
@@ -431,18 +493,43 @@
         );
       } else {
         // 未选中的选修课画同心圆外环：提示"这门可以选，但你还没选"
-        // 环的半径略大于主圆，形成"同心圆"视觉，且不与状态色冲突
+        //
+        // ★ 分类编码：同一选修组的课程用**同一个颜色 + 同一种环样式**，
+        //   不同组用不同颜色。这样"同类选修课形成一个同心圆"在视觉上成立 ——
+        //   学生扫一眼就能看出哪几门是同一组、组内选一个即可。
+        //   颜色取自规则层的 group.color，避免和状态色（绿/红/蓝）混淆。
         const elect = electivenessOf(n);
         const isPicked = pickedSet.has(n.id);
         if (elect) {
+          const grpInfo = elect.group || {};
+          const ringColor = grpInfo.color || '#A78BFA';
+          const ringStyle = grpInfo.ringStyle || 'dashed';
+
           grp.classList.add('pickable');
           if (isPicked) grp.classList.add('picked');
-          grp.appendChild(
-            svgEl('circle', {
-              r: (n.r || 8) + 4,
-              class: 'opt-ring',
-            })
-          );
+          // 数据属性供 CSS 与测试使用
+          grp.dataset.electiveGroup = grpInfo.group || '';
+          grp.dataset.electiveColor = ringColor;
+
+          const ring = svgEl('circle', {
+            r: (n.r || 8) + 4,
+            class: 'opt-ring',
+            stroke: ringColor,
+          });
+          // 环样式通过 class 交给 CSS（实线/虚线/点线/点划线/双环/波纹）
+          ring.classList.add('ring-' + ringStyle);
+          grp.appendChild(ring);
+
+          // "双环"与"波纹"样式用第二圈表达（SVG 的 dasharray 表达不了）
+          if (ringStyle === 'double' || ringStyle === 'wavy') {
+            const ring2 = svgEl('circle', {
+              r: (n.r || 8) + 7,
+              class: 'opt-ring opt-ring-outer',
+              stroke: ringColor,
+            });
+            ring2.classList.add('ring-' + ringStyle);
+            grp.appendChild(ring2);
+          }
         }
 
         grp.appendChild(
@@ -487,6 +574,86 @@
     }
     svg.appendChild(nodesG);
 
+    // 5.6 选修类别中心节点（画在课程节点之上，作为每簇的"根"）
+    const catCentersG = svgEl('g', { class: 'cat-centers' });
+    for (const cat of g.categories || []) {
+      if (state.plan.hiddenCategories.has(cat.group)) continue;
+
+      const short = cat.short || cat.name || cat.group;
+      // 中心标签是"类别简称"，比课程名短得多，用胶囊更易读
+      const width = Math.max(56, short.length * 12 + 20);
+      const heights = 26;
+
+      // 已选学分（当前激活计划里属于本类的课程）
+      const pickedCredits = (cat.courses || []).reduce((s, id) => {
+        if (!pickedSet.has(id)) return s;
+        const n = nodeById.get(id);
+        return s + (n ? n.credit || 0 : 0);
+      }, 0);
+
+      const grp = svgEl('g', {
+        class: 'cat-center' + (pickedCredits >= cat.minCredits ? ' satisfied' : ''),
+        'data-group': cat.group,
+        transform: `translate(${cat.x},${cat.y})`,
+      });
+
+      const title = svgEl('title');
+      title.textContent =
+        `${cat.name || short}\n门槛：≥${cat.minCredits} 学分\n` +
+        `课程 ${cat.courseCount} 门，已选 ${Math.round(pickedCredits * 100) / 100} 学分\n` +
+        (cat.choose === 'one-direction' ? '方向互斥：只能选一个方向\n' : '') +
+        '点击隐藏/显示该类';
+      grp.appendChild(title);
+
+      grp.appendChild(
+        svgEl('rect', {
+          x: -width / 2,
+          y: -heights / 2,
+          width,
+          height: heights,
+          rx: heights / 2,
+          fill: '#FFFFFF',
+          stroke: cat.color,
+          'stroke-width': 2,
+          class: 'cat-center-box',
+        })
+      );
+
+      const txt = svgEl('text', {
+        x: 0,
+        y: 4,
+        'text-anchor': 'middle',
+        class: 'cat-center-text',
+        fill: '#1E293B',
+      });
+      txt.textContent = short;
+      grp.appendChild(txt);
+
+      // 进度：已选学分 / 门槛学分
+      const progress = svgEl('text', {
+        x: 0,
+        y: heights / 2 + 14,
+        'text-anchor': 'middle',
+        class: 'cat-center-progress',
+      });
+      progress.textContent = `${Math.round(pickedCredits * 100) / 100}/${cat.minCredits} 学分`;
+      grp.appendChild(progress);
+
+      grp.addEventListener('click', () => {
+        // 点中心等同于点图例：按类别显示/隐藏
+        if (state.plan.hiddenCategories.has(cat.group)) {
+          state.plan.hiddenCategories.delete(cat.group);
+        } else {
+          state.plan.hiddenCategories.add(cat.group);
+        }
+        renderElectiveLegend();
+        render();
+      });
+
+      catCentersG.appendChild(grp);
+    }
+    svg.appendChild(catCentersG);
+
     // 6. 标签层（在节点之上，避免被节点遮挡）
     if (state.showLabels) {
       const labelsG = svgEl('g', { class: 'labels' });
@@ -520,6 +687,235 @@
     }
 
     applyHighlight();
+  }
+
+  // ---------- 画布拖动（左键） ----------
+  /**
+   * 左键按住图谱拖动来平移（滚动画布）。
+   *
+   * 为什么自己实现而不是靠原生滚动条：图谱有 1930×1599，拖动比去拽滚动条
+   * 更符合"平移一张图"的直觉；而且我们还需要区分"拖动"和"点击节点"。
+   *
+   * 关键点：
+   *   · 只响应鼠标左键（pointerType === 'mouse' && button === 0），
+   *     不接管触屏，避免破坏移动端原生滚动。
+   *   · 拖动距离小于阈值时仍按点击处理，不影响节点选中/预选。
+   *   · 真的拖动过之后，吞掉紧接着的那次 click，
+   *     否则"拖完松手"会误触发预选。
+   */
+  function initCanvasDrag() {
+    const sc = $('canvasScroll');
+    if (!sc) return;
+
+    const DRAG_THRESHOLD = 4; // px；小于它仍视为点击
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let startScrollLeft = 0;
+    let startScrollTop = 0;
+    let activePointer = null;
+    let suppressNextClick = false;
+
+    sc.addEventListener('pointerdown', (ev) => {
+      // 只处理鼠标左键
+      if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+
+      // 点在滚动条上时不接管，否则拖滚动条会变成拖画布
+      const rect = sc.getBoundingClientRect();
+      if (
+        ev.clientX - rect.left > sc.clientWidth ||
+        ev.clientY - rect.top > sc.clientHeight
+      ) {
+        return;
+      }
+
+      dragging = true;
+      moved = false;
+      suppressNextClick = false;
+      activePointer = ev.pointerId;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      startScrollLeft = sc.scrollLeft;
+      startScrollTop = sc.scrollTop;
+
+      // 注意：这里**不**调用 setPointerCapture。
+      // 一旦在 pointerdown 就捕获，指针事件全部重定向到容器，
+      // 浏览器会把随后 click 的目标也算成容器 —— 节点就再也收不到点击了
+      // （实测事件序列：pointerdown:node-circle → pointerup:canvasScroll → click:canvasScroll）。
+      // 只有确认"真的在拖动"之后才捕获。
+    });
+
+    sc.addEventListener('pointermove', (ev) => {
+      if (!dragging || ev.pointerId !== activePointer) return;
+
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+
+      if (!moved) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        moved = true;
+        sc.classList.add('grabbing');
+        document.body.classList.add('canvas-dragging');
+        hideTooltip();
+
+        // 确认在拖动后才捕获指针：此时不再需要保留"点击节点"的能力，
+        // 捕获能保证指针移出画布也继续跟随、松手能收到 pointerup。
+        try {
+          sc.setPointerCapture(ev.pointerId);
+        } catch {
+          /* 某些环境不支持，忽略 */
+        }
+      }
+
+      // 用"起始滚动位置 + 位移"计算，避免逐帧累加产生漂移
+      sc.scrollLeft = startScrollLeft - dx;
+      sc.scrollTop = startScrollTop - dy;
+      ev.preventDefault();
+    });
+
+    function endDrag(ev) {
+      if (!dragging) return;
+      if (ev && ev.pointerId !== activePointer) return;
+
+      dragging = false;
+      activePointer = null;
+      sc.classList.remove('grabbing');
+      document.body.classList.remove('canvas-dragging');
+
+      if (ev) {
+        try {
+          sc.releasePointerCapture(ev.pointerId);
+        } catch {
+          /* 忽略 */
+        }
+      }
+
+      // 拖完松手会紧跟一次 click；若这次是拖动产生的，就不该触发选课/详情
+      if (moved) suppressNextClick = true;
+    }
+
+    sc.addEventListener('pointerup', endDrag);
+    sc.addEventListener('pointercancel', endDrag);
+
+    // 捕获阶段拦截 click，早于节点自己的 click 监听
+    sc.addEventListener(
+      'click',
+      (ev) => {
+        if (suppressNextClick) {
+          ev.stopPropagation();
+          ev.preventDefault();
+          suppressNextClick = false;
+        }
+      },
+      true
+    );
+
+    // 兜底：若这次拖动没产生 click（比如在画布外松手），
+    // 不能让标志一直留着吞掉下一次正常点击
+    sc.addEventListener('pointerdown', () => {
+      suppressNextClick = false;
+    });
+  }
+
+  // ---------- 画布缩放 ----------
+  /**
+   * 以某个"屏幕坐标"为锚点缩放。
+   *
+   * 为什么需要锚点：直接改缩放会让视角"跳"到左上角。
+   * 用户按 Ctrl+滚轮时，期望的是**鼠标指向的位置保持在原处**，
+   * 所以缩放后要同步调整滚动量来抵消位移。
+   *
+   * @param {number} factor 倍率（1.1 = 放大 10%）
+   * @param {number} [anchorClientX] 屏幕坐标（不传则用视口中心）
+   * @param {number} [anchorClientY]
+   */
+  function zoomBy(factor, anchorClientX, anchorClientY) {
+    const sc = $('canvasScroll');
+    const svg = $('graph');
+    if (!sc || !svg || !state.graph) return;
+
+    const old = state.zoom.value;
+    const next = Math.min(state.zoom.max, Math.max(state.zoom.min, old * factor));
+    if (next === old) return;
+
+    // 锚点（相对滚动容器可视区）
+    const rect = sc.getBoundingClientRect();
+    const ax = anchorClientX == null ? rect.width / 2 : anchorClientX - rect.left;
+    const ay = anchorClientY == null ? rect.height / 2 : anchorClientY - rect.top;
+
+    // 缩放前：锚点在内容坐标系里的位置（滚动抵消后）
+    const ratioOld = next / old;
+    // 滚动量按"内容像素"换算：内容尺寸 = 逻辑尺寸 × zoom
+    const newScrollLeft = (sc.scrollLeft + ax) * ratioOld - ax;
+    const newScrollTop = (sc.scrollTop + ay) * ratioOld - ay;
+
+    state.zoom.value = next;
+    render();
+
+    // render() 会重建 SVG，也改了尺寸；此时再设滚动量
+    sc.scrollLeft = Math.max(0, newScrollLeft);
+    sc.scrollTop = Math.max(0, newScrollTop);
+    updateZoomLabel();
+  }
+
+  /** 更新顶栏缩放百分比显示 */
+  function updateZoomLabel() {
+    const el = $('zoomVal');
+    if (el) el.textContent = Math.round(state.zoom.value * 100) + '%';
+    const out = $('zoomOut');
+    const inn = $('zoomIn');
+    if (out) out.disabled = state.zoom.value <= state.zoom.min + 1e-6;
+    if (inn) inn.disabled = state.zoom.value >= state.zoom.max - 1e-6;
+  }
+
+  function zoomIn() {
+    zoomBy(1 + state.zoom.step);
+    updateZoomLabel();
+  }
+
+  function zoomOut() {
+    zoomBy(1 / (1 + state.zoom.step));
+    updateZoomLabel();
+  }
+
+  /** 恢复 100% 并回到左上角 */
+  function zoomReset() {
+    state.zoom.value = 1;
+    render();
+    const sc = $('canvasScroll');
+    if (sc) {
+      sc.scrollLeft = 0;
+      sc.scrollTop = 0;
+    }
+    updateZoomLabel();
+  }
+
+  /** 绑定缩放交互：按钮 + Ctrl/⌘+滚轮 */
+  function initCanvasZoom() {
+    $('zoomIn').addEventListener('click', zoomIn);
+    $('zoomOut').addEventListener('click', zoomOut);
+    $('zoomVal').addEventListener('click', zoomReset);
+    $('zoomVal').title = '点击恢复 100%';
+
+    const sc = $('canvasScroll');
+    if (!sc) return;
+
+    // 用 wheel 事件而不是 pointer：滚轮缩放是浏览器原生的 Ctrl+滚轮手势
+    // （触控板捏合也会触发 wheel + ctrlKey）。
+    // 必须 preventDefault，否则浏览器会缩放整个页面。
+    sc.addEventListener(
+      'wheel',
+      (ev) => {
+        if (!(ev.ctrlKey || ev.metaKey)) return;
+        ev.preventDefault();
+        // 向上滚（deltaY < 0）放大
+        const factor = ev.deltaY < 0 ? 1 + state.zoom.step : 1 / (1 + state.zoom.step);
+        zoomBy(factor, ev.clientX, ev.clientY);
+        updateZoomLabel();
+      },
+      { passive: false }
+    );
   }
 
   // ---------- 交互 ----------
@@ -951,6 +1347,64 @@
     }
   }
 
+  /**
+   * 渲染"选修分类"图例。
+   *
+   * 每一类显示：颜色圆环 + 简称 + 门槛（如"≥2学分"）。
+   * 点击可切换该类别在图谱上的显示 —— 这是需求里"方便选择与分类"的落点：
+   * 想专注比较某一组时，把其它组隐掉，画面上就只剩同类课程。
+   */
+  function renderElectiveLegend() {
+    const box = $('electiveLegend');
+    if (!box) return;
+    box.innerHTML = '';
+
+    const cats = (state.plan.rules && state.plan.rules.categories) || [];
+    if (!cats.length) {
+      box.innerHTML = '<span class="picked-empty">暂无分类数据</span>';
+      return;
+    }
+
+    for (const cat of cats) {
+      const item = document.createElement('div');
+      const off = state.plan.hiddenCategories.has(cat.group);
+      item.className = 'elective-legend-item' + (off ? ' off' : '');
+      item.style.color = cat.color;
+      item.title =
+        `${cat.name}\n门槛：≥${cat.minCredits} 学分\n课程 ${cat.courseCount} 门` +
+        (cat.exclusiveWith ? '\n（与另一方向互斥）' : '') +
+        '\n点击可隐藏/显示该类';
+
+      const ring = document.createElement('span');
+      ring.className = 'elective-legend-ring';
+      item.appendChild(ring);
+
+      const label = document.createElement('span');
+      // 专业与实践都有"程序语言/实用技术/两个方向"这类同名组，
+      // 给实践的加「实践·」前缀，否则图例里两行同名会分不清。
+      const kindPrefix = cat.kind === 'practice' ? '实践·' : '';
+      label.textContent = `${kindPrefix}${cat.short} ≥${cat.minCredits}`;
+      item.appendChild(label);
+
+      item.addEventListener('click', () => {
+        if (state.plan.hiddenCategories.has(cat.group)) {
+          state.plan.hiddenCategories.delete(cat.group);
+        } else {
+          state.plan.hiddenCategories.add(cat.group);
+        }
+        renderPlanLegendOnly();
+        render();
+      });
+
+      box.appendChild(item);
+    }
+  }
+
+  /** 只重画图例本身（避免整栏重建导致滚动位置跳动） */
+  function renderPlanLegendOnly() {
+    renderElectiveLegend();
+  }
+
   /** 渲染侧栏：计划标签 + 修读要求 + 已选清单 */
   function renderPlanPanel() {
     const panel = $('planPanel');
@@ -991,6 +1445,9 @@
       $('planDel').disabled = plans.length <= 1;
       $('planDel').title = plans.length <= 1 ? '至少保留一个计划' : '删除当前计划';
     }
+
+    // ---- 选修分类图例 ----
+    renderElectiveLegend();
 
     // ---- 修读要求 ----
     const reqList = $('reqList');
@@ -1264,10 +1721,14 @@
     state.hiddenStates.clear();
     state.showLabels = true;
     state.showInferred = true;
+    // 复位 = 回到初始状态，缩放也一并还原（否则"复位"只回滚了平移，
+    // 让人以为没修好）
+    state.zoom.value = 1;
     syncToggleButtons();
     closeDetail();
     renderLegend();
     render();
+    updateZoomLabel();
     const sc = $('canvasScroll');
     sc.scrollTop = 0;
     sc.scrollLeft = 0;
@@ -1276,10 +1737,12 @@
   function scrollToNode(node) {
     const sc = $('canvasScroll');
     if (!sc) return;
+    // 用实际渲染尺寸换算，缩放后依然准确（render 里 width = 逻辑宽 × zoom）
     const scaleX = $('graph').getBoundingClientRect().width / state.graph.canvas.width;
+    const scaleY = $('graph').getBoundingClientRect().height / state.graph.canvas.height;
     sc.scrollTo({
       left: Math.max(0, node.x * scaleX - sc.clientWidth / 2),
-      top: Math.max(0, node.y * scaleX - sc.clientHeight / 2),
+      top: Math.max(0, node.y * scaleY - sc.clientHeight / 2),
       behavior: 'smooth',
     });
   }

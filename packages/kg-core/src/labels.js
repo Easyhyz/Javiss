@@ -30,9 +30,26 @@ function layoutLabels(nodes, opts = {}) {
 
   // 节点圆也作为障碍，避免标签压在别的节点上
   const circles = nodes.map((n) => ({ x: n.x, y: n.y, r: (n.r || 8) + 1 }));
+  // 额外障碍：如"选修类别中心"这类不是课程节点、但占画布空间的元素
+  if (Array.isArray(opts.obstacles)) {
+    for (const o of opts.obstacles) {
+      circles.push({ x: o.x, y: o.y, r: (o.r || 10) + 1 });
+    }
+  }
 
-  function boxOf(cx, cy, w, h) {
-    return { x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 };
+  /**
+   * 按文字对齐方式计算标签的占用矩形。
+   *
+   * 注意：SVG 的 text-anchor=start 表示"文字从 x 向右展开"，
+   * end 表示"文字在 x 左侧结束"。之前这里一律按居中算，
+   * 会让避让判断偏掉半个标签宽（密簇布局下暴露：标签压住邻节点）。
+   */
+  function boxOf(cx, cy, w, h, anchor) {
+    let x1;
+    if (anchor === 'start') x1 = cx;
+    else if (anchor === 'end') x1 = cx - w;
+    else x1 = cx - w / 2;
+    return { x1, y1: cy - h / 2, x2: x1 + w, y2: cy + h / 2 };
   }
 
   function hitsBox(b) {
@@ -66,14 +83,16 @@ function layoutLabels(nodes, opts = {}) {
     const h = LABEL_H;
     const r = n.r || 8;
 
-    // 候选位置：dx/dy 是相对节点的偏移方向，ax 是文字锚点
+    // 候选位置：dx/dy 是相对节点的偏移方向，anchor 是文字锚点。
+    // 对 start/end 锚点，dx 就是"文字起点/终点相对于节点中心"的偏移，
+    // 不再加 w/2 —— 否则文字会额外离节点半个宽度。
     const candidates = [
-      { dx: r + LABEL_PAD + w / 2, dy: 0, anchor: 'start', ox: r + LABEL_PAD, leader: false },
-      { dx: -(r + LABEL_PAD + w / 2), dy: 0, anchor: 'end', ox: -(r + LABEL_PAD), leader: false },
+      { dx: r + LABEL_PAD, dy: 0, anchor: 'start', ox: r + LABEL_PAD, leader: false },
+      { dx: -(r + LABEL_PAD), dy: 0, anchor: 'end', ox: -(r + LABEL_PAD), leader: false },
       { dx: 0, dy: r + LABEL_PAD + h / 2, anchor: 'middle', oy: r + LABEL_PAD, leader: false },
       { dx: 0, dy: -(r + LABEL_PAD + h / 2), anchor: 'middle', oy: -(r + LABEL_PAD), leader: false },
       {
-        dx: r * 0.7 + LABEL_PAD + w / 2,
+        dx: r * 0.7 + LABEL_PAD,
         dy: r * 0.7 + h / 2,
         anchor: 'start',
         ox: r * 0.7,
@@ -81,7 +100,7 @@ function layoutLabels(nodes, opts = {}) {
         leader: true,
       },
       {
-        dx: -(r * 0.7 + LABEL_PAD + w / 2),
+        dx: -(r * 0.7 + LABEL_PAD),
         dy: r * 0.7 + h / 2,
         anchor: 'end',
         ox: -r * 0.7,
@@ -94,7 +113,7 @@ function layoutLabels(nodes, opts = {}) {
     for (const c of candidates) {
       const cx = n.x + c.dx;
       const cy = n.y + c.dy;
-      const b = boxOf(cx, cy, w, h);
+      const b = boxOf(cx, cy, w, h, c.anchor);
       if (!hitsBox(b) && !hitsCircle(b)) {
         chosen = { c, cx, cy, b };
         break;
@@ -104,7 +123,12 @@ function layoutLabels(nodes, opts = {}) {
     // 全部冲突：退回正下方，保证一定有标签（宁可轻微重叠也不留空）
     if (!chosen) {
       const c = { dx: 0, dy: r + LABEL_PAD + h / 2, anchor: 'middle', oy: r + LABEL_PAD, leader: false };
-      chosen = { c, cx: n.x + c.dx, cy: n.y + c.dy, b: boxOf(n.x + c.dx, n.y + c.dy, w, h) };
+      chosen = {
+        c,
+        cx: n.x + c.dx,
+        cy: n.y + c.dy,
+        b: boxOf(n.x + c.dx, n.y + c.dy, w, h, 'middle'),
+      };
     }
 
     placedBoxes.push(chosen.b);

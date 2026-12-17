@@ -39,18 +39,28 @@ function makeRng(seed) {
   };
 }
 
-/** 分数 → 绩点（常见的 4.0 制换算） */
+/**
+ * 分数 → 绩点
+ *
+ * 换算规则（按需求明确指定）：
+ *   60 分 = 1.0，90 分 = 4.0，91 分 = 4.1，以此类推（每分 +0.1，无上限）
+ *   60 分以下不及格，绩点为 0
+ *
+ * 即：(-inf, 60) → 0；[60, +inf) → (score - 50) / 10
+ *
+ * 与常见的"分段映射"（85→3.7、82→3.3…）不同，这里是**连续线性**的：
+ * 多考 1 分就多 0.1 绩点，不存在"卡在某个档位"的跳变。
+ * 90 分以上继续每分 +0.1，因此 100 分对应 5.0。
+ *
+ * 注意：本函数只做分数→绩点换算，不含任何"是否通过"的业务判断；
+ * 及格线（60）由 state.js 的 PASS_SCORE 单独控制。
+ */
 function scoreToGpa(score) {
-  if (score >= 90) return 4.0;
-  if (score >= 85) return 3.7;
-  if (score >= 82) return 3.3;
-  if (score >= 78) return 3.0;
-  if (score >= 75) return 2.7;
-  if (score >= 72) return 2.3;
-  if (score >= 68) return 2.0;
-  if (score >= 64) return 1.5;
-  if (score >= 60) return 1.0;
-  return 0;
+  const s = Number(score);
+  if (!Number.isFinite(s)) return 0;
+  if (s < 60) return 0;
+  // 保留一位小数，避免浮点误差（如 91.00000001 → 4.1）
+  return Math.round((s - 50) * 10) / 100;
 }
 
 /**

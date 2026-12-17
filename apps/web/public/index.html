@@ -74,6 +74,11 @@
 
     <div class="top-actions">
       <select id="studentSelect" aria-label="切换演示身份"></select>
+      <div class="zoom-ctrl" id="zoomCtrl" title="缩放画布（Ctrl+滚轮 或 按钮）">
+        <button class="btn zoom-btn" id="zoomOut" aria-label="缩小">−</button>
+        <span class="zoom-val" id="zoomVal">100%</span>
+        <button class="btn zoom-btn" id="zoomIn" aria-label="放大">＋</button>
+      </div>
       <button id="planToggle" class="btn" title="选课计划与修读要求">选课计划</button>
       <button id="toggleEdges" class="btn" title="显示/隐藏推导的先修关系">推导关系</button>
       <button id="toggleLabels" class="btn">课程名</button>
@@ -160,6 +165,15 @@
       <button class="btn sm" id="planDup">复制</button>
       <button class="btn sm" id="planRename">重命名</button>
       <button class="btn sm danger" id="planDel">删除</button>
+    </div>
+
+    <!-- 选修分类图例：同类同色，帮助在图谱上找到"一组里选一个"的课 -->
+    <div class="plan-sec">
+      <div class="plan-sec-title">
+        选修分类
+        <span class="plan-sum" id="legendHint">点击可按类别筛选</span>
+      </div>
+      <div class="elective-legend" id="electiveLegend"></div>
     </div>
 
     <!-- 修读要求进度 -->

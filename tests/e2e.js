@@ -119,9 +119,12 @@ async function main() {
     G.nodes.every((n) => n.x >= 0 && n.x <= G.canvas.width && n.y >= 0 && n.y <= G.canvas.height)
   );
   // 学期单调性：x 坐标随学期递增（这是"学期驱动布局"的核心断言）
+  // 注意：分类选修课已被移进底部"选修课分组"簇（clusterId），
+  // 它们按类别聚簇而不是按学期排布，所以不参与学期单调性检查。
   const bySem = {};
   for (const n of G.nodes) {
     if (n.semester == null) continue;
+    if (n.clusterId) continue;
     (bySem[n.semester] = bySem[n.semester] || []).push(n.x);
   }
   const semXs = Object.keys(bySem)
@@ -139,6 +142,55 @@ async function main() {
   // 课程号唯一
   const codes = G.nodes.filter((n) => n.kind === 'course').map((n) => n.id);
   check('课程号唯一', new Set(codes).size === codes.length);
+
+  // ---------- 选修类别簇 ----------
+  console.log('\n[2.5] 选修类别簇（同类课聚成图结构）');
+  const cats = G.categories || [];
+  // 专业课 7 组（4 子模块 + 2 方向 + 其他）+ 实践 5 组 = 12
+  check('返回 12 个选修类别簇', cats.length === 12, `实际 ${cats.length}`);
+  check('专业课簇 7 个', cats.filter((c) => c.kind === 'major').length === 7,
+    `实际 ${cats.filter((c) => c.kind === 'major').length}`);
+  check('实践簇 5 个', cats.filter((c) => c.kind === 'practice').length === 5,
+    `实际 ${cats.filter((c) => c.kind === 'practice').length}`);
+  check('每个簇都有中心坐标', cats.every((c) => typeof c.x === 'number' && typeof c.y === 'number'));
+  check('每个簇都声明了颜色', cats.every((c) => /^#[0-9A-Fa-f]{6}$/.test(c.color || '')));
+  check('每个簇都有成员课程', cats.every((c) => Array.isArray(c.courses) && c.courses.length > 0));
+  check(
+    '类别簇成员总数 = 46（专业课 34 + 实践 12）',
+    cats.reduce((s, c) => s + c.courses.length, 0) === 46,
+    `实际 ${cats.reduce((s, c) => s + c.courses.length, 0)}`
+  );
+  check('簇成员都带 clusterId', cats.every((c) =>
+    c.courses.every((id) => {
+      const n = G.nodes.find((x) => x.id === id);
+      return n && n.clusterId === c.group;
+    })
+  ));
+  // 两行排布：专业课与实践的簇必须分处不同的 y
+  const majorY = cats.find((c) => c.kind === 'major').y;
+  const practiceY = cats.find((c) => c.kind === 'practice').y;
+  check('专业课与实践分两行（y 不同）', majorY !== practiceY, `${majorY} vs ${practiceY}`);
+  // 之前归错的三门课必须在「其他」簇里
+  const otherCat = cats.find((c) => c.group === 'major-other');
+  check('脑与认知基础在「其他」簇',
+    !!otherCat && otherCat.courses.includes('58015'));
+  check('多模态数据挖掘在「其他」簇',
+    !!otherCat && otherCat.courses.includes('58134'));
+  check('计算方法在「其他」簇',
+    !!otherCat && otherCat.courses.includes('58059'));
+  // 同类必须聚在一起：成员到簇心的距离不大于外环半径 + 余量
+  let maxDist = 0;
+  for (const c of cats) {
+    for (const id of c.courses) {
+      const n = G.nodes.find((x) => x.id === id);
+      const d = Math.hypot(n.x - c.x, n.y - c.y);
+      if (d > maxDist) maxDist = d;
+    }
+  }
+  check('同类课程都在簇心附近（≤130px）', maxDist <= 130, `maxDist=${maxDist.toFixed(1)}`);
+  check('不同类别中心互不重合',
+    new Set(cats.map((c) => `${c.x},${c.y}`)).size === cats.length);
+  check('画布包含选修分组区', !!G.electiveZone && G.electiveZone.y > 0);
 
   // ---------- ETag 协商缓存 ----------
   console.log('\n[3] 静态资源缓存');
@@ -261,10 +313,17 @@ async function main() {
   console.log('\n[10] 选课计划 API');
   const rules = await get('/api/plans/zstu-2024-0809/elective-rules');
   check('选修规则可获取', rules.status === 200);
-  check('规则含 6 个选修组', (rules.body.groups || []).length === 6,
+  check('规则含 7 个专业课选修组', (rules.body.groups || []).length === 7,
     `实际 ${(rules.body.groups || []).length}`);
-  check('两个方向互斥已声明',
+  check('规则含 5 个实践选修组', (rules.body.practiceGroups || []).length === 5,
+    `实际 ${(rules.body.practiceGroups || []).length}`);
+  check('12 个分类（7 专业 + 5 实践）',
+    (rules.body.categories || []).length === 12,
+    `实际 ${(rules.body.categories || []).length}`);
+  check('两个方向互斥已声明（专业课）',
     (rules.body.groups || []).filter((g) => g.exclusiveWith).length === 2);
+  check('两个方向互斥已声明（实践）',
+    (rules.body.practiceGroups || []).filter((g) => g.exclusiveWith).length === 2);
 
   const plansResp = await get('/api/students/demo-junior/plans');
   check('计划列表可获取', plansResp.status === 200);

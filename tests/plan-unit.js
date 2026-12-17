@@ -27,15 +27,20 @@ const SID = 'demo-junior';
 // ============ 1. 选修规则数据 ============
 console.log('\n[1] 选修规则数据完整性');
 const G = core.MAJOR_ELECTIVE_GROUPS;
-ok('声明了 6 个选修组', G.length === 6, `实际 ${G.length}`);
+const PG = core.PRACTICE_ELECTIVE_GROUPS;
+ok('专业课选修 7 个组（4 子模块 + 2 方向 + 其他）', G.length === 7, `实际 ${G.length}`);
 ok('模块课1 有 4 个子组', G.filter((g) => g.group.startsWith('module1-')).length === 4);
 ok('模块课2 有 2 个方向', G.filter((g) => g.group.startsWith('module2-')).length === 2);
-ok('每个组都绑定了课程', G.every((g) => Array.isArray(g.courses) && g.courses.length > 0));
+ok('专业课有「其他」组', G.some((g) => g.group === 'major-other'));
+ok('实践选修 5 个组', PG.length === 5, `实际 ${PG.length}`);
+ok('每个组都绑定了课程', [...G, ...PG].every((g) => Array.isArray(g.courses) && g.courses.length > 0));
 
 // 组内课程必须真实存在于培养方案
 const allIds = new Set(plan.nodes.map((n) => n.id));
 let missing = [];
-for (const g of G) for (const c of g.courses) if (!allIds.has(c)) missing.push(c);
+for (const g of [...G, ...PG]) {
+  for (const c of g.courses) if (!allIds.has(c)) missing.push(c);
+}
 ok('规则里的课程号都能在方案中找到', missing.length === 0, `缺失 ${missing.join(',')}`);
 
 // 两个方向必须互相排斥
@@ -45,12 +50,46 @@ ok('两个方向互相声明了 exclusiveWith',
 ok('方向课程不重叠',
   m2[0].courses.every((c) => !m2[1].courses.includes(c)));
 
+// ★ 与 PDF 版面还原结果逐课比对（防止再出现人工归类错误）
+// 这里用 tools/plan-hierarchy.js 的同一套提取逻辑，见 tests/plan-hierarchy-check.js
+const { extractHierarchy } = require(path.join(ROOT, 'tools/plan-hierarchy.js'));
+const pdfBlocks = extractHierarchy();
+const pdfGroups = [];
+for (const b of pdfBlocks) {
+  for (const g of b.groups) {
+    if (g.courses.length) pdfGroups.push({ block: b.key, label: g.label, courses: g.courses.slice().sort() });
+  }
+}
+ok('PDF 版面还原出 12 个选修分组', pdfGroups.length === 12, `实际 ${pdfGroups.length}`);
+let mismatch = [];
+for (const pg of pdfGroups) {
+  const hit = [...G, ...PG].find(
+    (x) => JSON.stringify(x.courses.slice().sort()) === JSON.stringify(pg.courses)
+  );
+  if (!hit) mismatch.push(`${pg.block}/${pg.label}`);
+}
+ok('规则与 PDF 版面逐课一致', mismatch.length === 0, mismatch.join('; '));
+
 // ============ 2. 组反查 ============
 console.log('\n[2] 课程 → 组 反查');
 eq('58162 属于多媒体方向', core.groupOfCourse('58162').group, 'module2-multimedia');
 eq('58071 属于交互方向', core.groupOfCourse('58071').group, 'module2-interaction');
 eq('不存在的课程返回 null', core.groupOfCourse('99999'), null);
 eq('必修课不在任何选修组', core.groupOfCourse('75005'), null);
+
+// ★ 之前归错的三门课，现在必须在「其他」组
+eq('58015 脑与认知基础属于其他', core.groupOfCourse('58015').group, 'major-other');
+eq('58134 多模态数据挖掘属于其他', core.groupOfCourse('58134').group, 'major-other');
+eq('58059 计算方法属于其他', core.groupOfCourse('58059').group, 'major-other');
+ok('脑与认知基础不再属于多媒体方向',
+  !G.find((g) => g.group === 'module2-multimedia').courses.includes('58015'));
+ok('多模态数据挖掘不再属于多媒体方向',
+  !G.find((g) => g.group === 'module2-multimedia').courses.includes('58134'));
+ok('计算方法不再属于实用技术',
+  !G.find((g) => g.group === 'module1-practice').courses.includes('58059'));
+// 实践选修也有分类
+eq('58145 属于实践-程序语言', core.groupOfCourse('58145').group, 'practice-module1-programming');
+eq('58160 属于实践-其他', core.groupOfCourse('58160').group, 'practice-other');
 
 // ============ 3. 空计划校验 ============
 console.log('\n[3] 空计划');

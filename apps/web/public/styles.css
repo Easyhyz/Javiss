@@ -410,6 +410,25 @@ html, body {
 .btn:hover { border-color: var(--primary); color: var(--primary); }
 .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+/* 缩放控件：− 100% ＋ */
+.zoom-ctrl { display: flex; align-items: center; gap: 2px; }
+.zoom-btn {
+  padding: 4px 9px;
+  font-size: 14px;
+  line-height: 1;
+  min-width: 26px;
+}
+.zoom-val {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.zoom-val:hover { color: var(--primary); }
+
 select {
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -506,9 +525,19 @@ select {
 
 /* ---------- 画布 ---------- */
 .canvas-wrap { position: relative; flex: 1 1 auto; overflow: hidden; background: var(--bg); }
-.canvas-scroll { width: 100%; height: 100%; overflow: auto; }
-#graph { display: block; cursor: grab; }
-#graph.grabbing { cursor: grabbing; }
+.canvas-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  cursor: grab;
+  /* 拖动时不要让浏览器选中文字，否则会拖出一片蓝底 */
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+}
+.canvas-scroll.grabbing { cursor: grabbing; }
+body.canvas-dragging { user-select: none; -webkit-user-select: none; }
+#graph { display: block; cursor: inherit; }
 
 .lane-label { font-size: 11px; fill: #94A3B8; font-weight: 600; }
 .lane-bg { fill: #F1F5F9; opacity: .45; }
@@ -726,19 +755,106 @@ select {
   stroke-width: 3;
 }
 /* 未选选修课的同心圆外环：提示"可选但未选" */
+/* ---------- 选修课同心圆：按分类着色 ----------
+ * 每一类选修课用「同色 + 同环样式」编码：
+ *   学生看到"同样是紫色实线圈"的两门课，就知道它们同属程序语言模块、选一个即可。
+ * 颜色来自规则层的 group.color（紫/青/粉/琥珀/靛/蓝绿），
+ * 刻意避开状态色（绿=已修、红=挂科、蓝=在修），避免与图例冲突。
+ */
 .opt-ring {
   fill: none;
-  stroke: #A78BFA;
-  stroke-width: 1.2;
-  stroke-dasharray: 2 3;
-  opacity: .7;
+  stroke: #A78BFA;      /* 兜底色，实际由 SVG 的 stroke 属性覆盖 */
+  stroke-width: 1.4;
+  opacity: .75;
+  transition: opacity .15s, stroke-width .15s;
 }
-.node-group:hover .opt-ring { opacity: 1; stroke-width: 1.8; }
+.opt-ring-outer { opacity: .5; stroke-width: 1.1; }
+
+/* 六种环样式：用 dasharray 区分，不依赖颜色也能看出分组 */
+.opt-ring.ring-solid    { stroke-dasharray: none; }
+.opt-ring.ring-dashed   { stroke-dasharray: 4 3; }
+.opt-ring.ring-dotted   { stroke-dasharray: 1.5 2.5; }
+.opt-ring.ring-dashdot  { stroke-dasharray: 6 2 1.5 2; }
+.opt-ring.ring-double   { stroke-dasharray: none; }        /* 外层第二圈，见 .opt-ring-outer */
+.opt-ring.ring-wavy     { stroke-dasharray: 2 2; }
+
+.node-group:hover .opt-ring { opacity: 1; stroke-width: 2; }
+.node-group:hover .opt-ring-outer { opacity: .8; }
+
+/* 已选：环变粗、变不透明，但保留分类色（方便看出"我选的是哪一类"） */
 .node-group.picked .opt-ring {
-  stroke: #7C3AED;
-  stroke-width: 2.2;
-  stroke-dasharray: none;
+  stroke-width: 2.8;
   opacity: 1;
+}
+.node-group.picked .opt-ring-outer {
+  stroke-width: 2;
+  opacity: .9;
+}
+
+/* ---------- 选修课分组区：同类课程聚成放射状图 ---------- */
+.elective-zone-bg {
+  fill: #F8FAFC;
+  stroke: #E2E8F0;
+  stroke-width: 1;
+}
+.elective-zone-label {
+  font-size: 12px;
+  fill: #64748B;
+  font-weight: 600;
+}
+
+/* 中心 → 课程的放射连线 */
+.cat-link {
+  stroke-width: 1.3;
+  opacity: .45;
+  transition: opacity .15s, stroke-width .15s;
+}
+.cat-link.picked {
+  stroke-width: 2.2;
+  opacity: .85;
+}
+.cat-center { cursor: pointer; }
+.cat-center:hover .cat-center-box { stroke-width: 3; }
+.cat-center-text {
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+  user-select: none;
+}
+.cat-center-progress {
+  font-size: 10px;
+  fill: #64748B;
+  pointer-events: none;
+  user-select: none;
+}
+.cat-center.satisfied .cat-center-progress { fill: #059669; }
+
+/* 分类图例（挂在侧栏里） */
+.elective-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+.elective-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.elective-legend-item:hover { background: #F1F5F9; }
+.elective-legend-item.off { opacity: .35; text-decoration: line-through; }
+.elective-legend-ring {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  flex: 0 0 auto;
 }
 
 /* 轻量提示条 */

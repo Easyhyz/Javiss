@@ -48,11 +48,14 @@ const {
 const { evaluateSelection, evaluateGroup, canPick } = require('./selection');
 const {
   MAJOR_ELECTIVE_GROUPS,
+  PRACTICE_ELECTIVE_GROUPS,
+  ALL_ELECTIVE_GROUPS,
   MAJOR_ELECTIVE_RULE,
   PRACTICE_ELECTIVE_RULE,
   GENERAL_ELECTIVE_RULES,
   CORE_TONGSHI_RULE,
   groupOfCourse,
+  electiveCategories,
 } = require('./elective-rules');
 
 module.exports = {
@@ -104,9 +107,12 @@ module.exports = {
   evaluateGroup,
   canPick,
   MAJOR_ELECTIVE_GROUPS,
+  PRACTICE_ELECTIVE_GROUPS,
+  ALL_ELECTIVE_GROUPS,
   MAJOR_ELECTIVE_RULE,
   PRACTICE_ELECTIVE_RULE,
   GENERAL_ELECTIVE_RULES,
   CORE_TONGSHI_RULE,
   groupOfCourse,
+  electiveCategories,
 };

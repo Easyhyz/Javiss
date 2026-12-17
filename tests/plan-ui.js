@@ -170,8 +170,11 @@ async function main() {
   })()`);
   check('图谱已渲染节点', ringInfo.nodes > 0, `nodes=${ringInfo.nodes}`);
   check('未选选修课画出了同心圆外环', ringInfo.rings > 0, `rings=${ringInfo.rings}`);
-  check('外环数量与可选课程数一致',
-    ringInfo.rings === ringInfo.pickable, `rings=${ringInfo.rings} pickable=${ringInfo.pickable}`);
+  // 注意：环数可以 > 可选课数，因为"双环/波纹"两类样式各画两圈。
+  // 所以这里断言的是"每门可选课至少有一圈"，而不是数量相等。
+  check('每门可选课至少有一个环',
+    ringInfo.rings >= ringInfo.pickable && ringInfo.pickable > 0,
+    `rings=${ringInfo.rings} pickable=${ringInfo.pickable}`);
 
   console.log('\n[2] 打开选课计划侧栏');
   await evalJs(`document.getElementById('planToggle').click()`);
@@ -216,15 +219,25 @@ async function main() {
     check('节点变为已选状态', afterPick.picked === true);
     check('已选清单出现该课程', afterPick.pickedListCount >= 1, `count=${afterPick.pickedListCount}`);
 
-    const ringBecameSolid = await evalJs(`(function(){
-      var el = document.querySelector('.node-group[data-id="${target.id}"] .opt-ring');
+    // 设计已改为「分类同色」：选中后**保留分类色与环样式**，只是加粗。
+    // 因为环色现在承载"这是哪一类选修"的信息，不能因为选中就把样式改掉，
+    // 否则会丢失"同类同色"的对照关系。
+    const ringAfterPick = await evalJs(`(function(){
+      var grp = document.querySelector('.node-group[data-id="${target.id}"]');
+      var el = grp.querySelector('.opt-ring');
       if (!el) return null;
       var cs = getComputedStyle(el);
-      return cs.strokeDasharray;
+      return JSON.stringify({
+        width: parseFloat(cs.strokeWidth),
+        stroke: el.getAttribute('stroke'),
+        group: grp.dataset.electiveGroup
+      });
     })()`);
-    check('已选后外环由虚线变实线',
-      ringBecameSolid === 'none' || ringBecameSolid === '0px' || ringBecameSolid === '',
-      `dasharray=${ringBecameSolid}`);
+    const rp = JSON.parse(ringAfterPick || '{}');
+    check('已选后外环保持分类色（不改成统一色）',
+      /^#[0-9A-Fa-f]{6}$/.test(rp.stroke || ''), JSON.stringify(rp));
+    check('已选后外环被加粗（视觉强化）',
+      rp.width >= 2, `strokeWidth=${rp.width}`);
 
     const afterSummary = await evalJs(`document.getElementById('planSummary').textContent`);
     check('修读要求统计随选课变化',

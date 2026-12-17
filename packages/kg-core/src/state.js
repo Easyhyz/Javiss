@@ -26,10 +26,29 @@ const STATE_COLORS = {
   [NODE_STATES.EXTRAPLAN]: { fill: '#F9FAFB', stroke: '#D1D5DB', icon: '',   label: '计划外', text: '#9CA3AF' },
 };
 
-/** 单门课的 GPA 分段，集中定义便于调整 */
-const GPA_EXCELLENT = 3.5;
-const GPA_GOOD = 2.5;
+/**
+ * 着色阈值。
+ *
+ * 成绩→绩点的换算是**连续线性**的（见 mock-provider.js 的 scoreToGpa）：
+ *   60 分 = 1.0，90 分 = 4.0，91 分 = 4.1，每分 +0.1，无上限。
+ *
+ * 所以这里直接用**分数**作为阈值，比用 GPA 更直观、也不会因为换算规则
+ * 调整而失配：
+ *   优秀 ≥ 90 分（GPA 4.0）
+ *   良好 ≥ 75 分（GPA 2.5）
+ *   及格 ≥ 60 分（GPA 1.0）
+ *
+ * 若某条记录只有 GPA 没有分数，再按 GPA 回退判断
+ * （对应关系：4.0 / 2.5 / 1.0）。
+ */
+const SCORE_EXCELLENT = 90;
+const SCORE_GOOD = 75;
 const PASS_SCORE = 60;
+
+/** GPA 回退阈值：与上面的分数阈值一一对应 */
+const GPA_EXCELLENT = 4.0; // = 90 分
+const GPA_GOOD = 2.5;      // = 75 分
+const GPA_PASS = 1.0;      // = 60 分
 
 /**
  * 判定单个节点的状态。
@@ -50,16 +69,20 @@ function nodeState(node, rec, inPlan = true) {
 
   if (rec.status === 'failed') return NODE_STATES.FAILED;
 
+  // 优先用分数判断：分数是原始数据，GPA 是换算值，
+  // 用分数可以避免"换算规则变了但阈值没跟上"的失配。
+  if (typeof rec.score === 'number') {
+    if (rec.score < PASS_SCORE) return NODE_STATES.FAILED;
+    if (rec.score >= SCORE_EXCELLENT) return NODE_STATES.EXCELLENT;
+    if (rec.score >= SCORE_GOOD) return NODE_STATES.GOOD;
+    return NODE_STATES.PASS;
+  }
+  // 只有 GPA 时按 GPA 回退
   if (typeof rec.gpa === 'number') {
     if (rec.gpa >= GPA_EXCELLENT) return NODE_STATES.EXCELLENT;
     if (rec.gpa >= GPA_GOOD) return NODE_STATES.GOOD;
-    return NODE_STATES.PASS;
-  }
-  if (typeof rec.score === 'number') {
-    if (rec.score < PASS_SCORE) return NODE_STATES.FAILED;
-    if (rec.score >= 90) return NODE_STATES.EXCELLENT;
-    if (rec.score >= 75) return NODE_STATES.GOOD;
-    return NODE_STATES.PASS;
+    if (rec.gpa >= GPA_PASS) return NODE_STATES.PASS;
+    return NODE_STATES.FAILED;
   }
   return NODE_STATES.UNLEARNED;
 }

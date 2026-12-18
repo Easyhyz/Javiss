@@ -143,6 +143,17 @@ async function main() {
   ok('提示了字符规则',
     ((await page.evaluate("document.getElementById('authLogin').textContent")).value || '').includes('英文字母'));
 
+  // ★ 界面上不得出现示例账号（内置账号名/密码）——
+  //   需求明确要求"登录界面不要显示示例用的账号"。这里做回归防止又加回去。
+  const loginText = (await page.evaluate("document.getElementById('authLogin').textContent")).value || '';
+  ok('界面不显示 admin_huang 示例账号', !loginText.includes('admin_huang'), loginText.slice(0, 120));
+  ok('界面不显示 admin_HyLin 示例账号', !loginText.includes('admin_HyLin'));
+  ok('界面不显示 test 账号密码 1234', !/1234/.test(loginText));
+  ok('界面没有「初始账号」字样', !loginText.includes('初始账号'));
+  const userPlaceholder = (await page.evaluate("document.getElementById('authUser').placeholder")).value || '';
+  ok('账号输入框占位符不含示例账号',
+    !/admin_huang|admin_HyLin/.test(userPlaceholder), 'placeholder=' + userPlaceholder);
+
   // ---------- [3] 登录失败 ----------
   console.log('\n[3] 登录失败给出可读提示');
   await page.evaluate(

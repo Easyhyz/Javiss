@@ -186,6 +186,10 @@ async function main() {
   eq('出现确认密码框', (await page.evaluate("document.getElementById('authPass2Field').hidden")).value, false);
   eq('主按钮变为注册', (await page.evaluate("document.getElementById('authSubmit').textContent")).value, '注册并登录');
 
+  // 注册模式同样不得出现示例账号（注册模式的提示文案由 JS 切换，容易漏）
+  const regText = (await page.evaluate("document.getElementById('authLogin').textContent")).value || '';
+  ok('注册模式不显示示例账号', !/admin_huang|admin_HyLin|初始账号|1234/.test(regText), regText.slice(0, 120));
+
   // 两次密码不一致要被拦住
   await page.evaluate(
     "document.getElementById('authUser').value='m_tester';" +

@@ -55,11 +55,13 @@ function readDataFile(filePath) {
  * @param {boolean} [opts.force] 忽略缓存
  */
 function getSchoolData(opts = {}) {
-  const calPath = paths.calendarPath();
-  const schedPath = paths.schedulePath();
+  const calPath = opts.calendarPath || paths.calendarPath();
+  const schedPath = opts.schedulePath || paths.schedulePath();
   const key = `${calPath}\u0000${schedPath}`;
   const now = Date.now();
 
+  // 多账户场景下每个账号的校历/课表不同：缓存按路径区分，
+  // 只有路径完全一致时才复用（缓存只存最后一份，简单且足够）。
   if (!opts.force && cache.value && cache.key === key && now - cache.at < CACHE_TTL_MS) {
     return cache.value;
   }

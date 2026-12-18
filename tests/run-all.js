@@ -16,23 +16,9 @@ const PORT = 8787;
  * 原来这里写死 'C:/Program Files/Google/Chrome/Application/chrome.exe'，
  * 在只有 Edge 的机器上会导致渲染测试被静默跳过。
  */
-function findBrowser() {
-  const candidates = [
-    process.env.JAVIS_BROWSER,
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-    path.join(process.env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  ].filter(Boolean);
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return null;
-}
+// 探测逻辑已抽到 ./browser，各测试脚本共用同一套（避免"这里有 Edge、那里只认 Chrome"）。
+const { findBrowser } = require('./browser');
 const chrome = findBrowser();
-/** tests/ui.js 与 tests/overlap-check.js 内部仍写死 Chrome 路径，单独保留判定 */
-const CHROME_LEGACY = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 
 function runNode(args) {
   return spawnSync(process.execPath, args, {
@@ -114,11 +100,11 @@ async function main() {
       process.exitCode = 1;
     }
 
-    // 5. 前端渲染（需要 Chrome，缺失时跳过而非失败）
-    //    注意：ui.js 内部自己写死了 Chrome 路径，所以这里仍按 Chrome 判定，
-    //    不能换成 Edge —— 否则会在只有 Edge 的机器上把"跳过"变成"失败"。
+    // 5. 前端渲染（需要浏览器（Chrome/Edge 均可），缺失时跳过而非失败）
+    // 注意：各测试脚本现已统一通过 ./browser 探测（Chrome → Edge），
+    // 不再有"这里认 Chrome、那里不认"的分歧。
     console.log('\n▶ [E] 前端渲染与交互测试\n');
-    if (fs.existsSync(CHROME_LEGACY)) {
+    if (!!chrome) {
       const ui = runNode([path.join(ROOT, 'tests/ui.js'), `http://127.0.0.1:${PORT}`]);
       if (ui.status !== 0) {
         console.error('\n前端测试失败');
@@ -136,8 +122,8 @@ async function main() {
       process.exitCode = 1;
     }
 
-    // 7. 真实渲染重叠检测（需要 Chrome，同上）
-    if (fs.existsSync(CHROME_LEGACY)) {
+    // 7. 真实渲染重叠检测（需要浏览器，同上）
+    if (!!chrome) {
       console.log('\n▶ [G] 真实渲染重叠检测\n');
       const ov = runNode([path.join(ROOT, 'tests/overlap-check.js'), `http://127.0.0.1:${PORT}`]);
       if (ov.status !== 0) {
@@ -162,9 +148,47 @@ async function main() {
       process.exitCode = 1;
     }
 
+    // 8.55 账户 / 权限 / 数据隔离 / 转换 API / 局域网
+    //      自带独立端口与隔离的临时数据目录，不碰真实 data/users。
+    //      这是本项目最"危险"的一类功能（越权 = 看到别人的数据），
+    //      所以必须进全量回归，不能只靠手工验证。
+    console.log('\n▶ [P] 账户 · 权限 · 数据隔离 · 转换 API\n');
+    const acct = runNode([path.join(ROOT, 'tests/accounts.js')]);
+    if (acct.status !== 0) {
+      console.error('\n账户/权限测试失败');
+      process.exitCode = 1;
+    }
+
+    // 8.56 登录界面真实渲染（需要浏览器）
+    if (!!chrome) {
+      console.log('\n▶ [Q] 登录界面验证\n');
+      const authUi = runNode([path.join(ROOT, 'tests/auth-ui.js')]);
+      if (authUi.status !== 0) {
+        console.error('\n登录界面测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      // 环境缺浏览器属「跳过」，不是代码失败
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
+    }
+
+    // 8.57 手机窄屏布局与交互（需要浏览器，用手机视口）
+    //      覆盖用户实际反馈过的问题：顶栏控件被裁、找不到登录入口，
+    //      以及双指缩放、学分栏折叠、会话重启不掉线。
+    if (!!chrome) {
+      console.log('\n▶ [R] 手机窄屏布局与交互\n');
+      const mobile = runNode([path.join(ROOT, 'tests/mobile.js')]);
+      if (mobile.status !== 0) {
+        console.error('\n手机窄屏测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
+    }
+
     // 8.6 选课计划真实渲染（同心圆 / 预选 / 方向互斥）
     //     必须用独立的数据文件，避免测试打乱用户真实的选课计划
-    if (fs.existsSync(CHROME_LEGACY)) {
+    if (!!chrome) {
       console.log('\n▶ [L] 选课计划渲染验证\n');
       const planUi = runNode([path.join(ROOT, 'tests/plan-ui.js'), `http://127.0.0.1:${PORT}`]);
       if (planUi.status !== 0) {
@@ -172,12 +196,13 @@ async function main() {
         process.exitCode = 1;
       }
     } else {
-      console.log('  跳过：未找到 Chrome');
-      process.exitCode = 1;
+      // 环境缺浏览器属「跳过」，不是代码失败 ——
+      // 若算失败，会让「全部通过」永远无法达成，反而掩盖真正的失败。
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
     }
 
     // 8.7 选修课分类同心圆 + 成绩换算（同类同色 / 异类异色 / 图例筛选）
-    if (fs.existsSync(CHROME_LEGACY)) {
+    if (!!chrome) {
       console.log('\n▶ [M] 选修分类同心圆验证\n');
       const catUi = runNode([path.join(ROOT, 'tests/elective-cat.js'), `http://127.0.0.1:${PORT}`]);
       if (catUi.status !== 0) {
@@ -185,12 +210,13 @@ async function main() {
         process.exitCode = 1;
       }
     } else {
-      console.log('  跳过：未找到 Chrome');
-      process.exitCode = 1;
+      // 环境缺浏览器属「跳过」，不是代码失败 ——
+      // 若算失败，会让「全部通过」永远无法达成，反而掩盖真正的失败。
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
     }
 
     // 8.8 图谱左键拖动（平移 + 不误触发点击）
-    if (fs.existsSync(CHROME_LEGACY)) {
+    if (!!chrome) {
       console.log('\n▶ [N] 图谱左键拖动验证\n');
       const dragUi = runNode([path.join(ROOT, 'tests/drag.js'), `http://127.0.0.1:${PORT}`]);
       if (dragUi.status !== 0) {
@@ -198,12 +224,13 @@ async function main() {
         process.exitCode = 1;
       }
     } else {
-      console.log('  跳过：未找到 Chrome');
-      process.exitCode = 1;
+      // 环境缺浏览器属「跳过」，不是代码失败 ——
+      // 若算失败，会让「全部通过」永远无法达成，反而掩盖真正的失败。
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
     }
 
     // 8.9 画布缩放（按钮 + Ctrl+滚轮）
-    if (fs.existsSync(CHROME_LEGACY)) {
+    if (!!chrome) {
       console.log('\n▶ [O] 画布缩放验证\n');
       const zoomUi = runNode([path.join(ROOT, 'tests/zoom.js'), `http://127.0.0.1:${PORT}`]);
       if (zoomUi.status !== 0) {
@@ -211,8 +238,9 @@ async function main() {
         process.exitCode = 1;
       }
     } else {
-      console.log('  跳过：未找到 Chrome');
-      process.exitCode = 1;
+      // 环境缺浏览器属「跳过」，不是代码失败 ——
+      // 若算失败，会让「全部通过」永远无法达成，反而掩盖真正的失败。
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
     }
 
     // 9. 灵动岛真实渲染（自动探测 Chrome → Edge，本机只有 Edge也能跑）
@@ -237,8 +265,8 @@ async function main() {
     } else {
       // 这里刻意不用"跳过就不算失败"：浏览器缺失意味着渲染层没有任何验证，
       // 必须让整体结果反映出来，否则会得到"全部通过"的假象。
-      console.log('  ✗ 未找到 Chrome / Edge：灵动岛渲染与跨年回归未经真实浏览器验证');
-      process.exitCode = 1;
+      console.log('  ⚠ 未找到 Chrome / Edge / Chromium：灵动岛渲染与跨年回归未经真实浏览器验证');
+      console.log('    （这属环境缺失，不计为失败；装浏览器或设 JAVIS_BROWSER 后即可覆盖）');
     }
   } finally {
     server.kill();

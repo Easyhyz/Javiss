@@ -14,10 +14,30 @@ infra/seed/mock/memos.json.*
 infra/seed/mock/plans.json
 infra/seed/mock/plans.json.*
 
+# ★ 多账户数据目录（用户口中的"数据库"）
+#   data/users/users.json          账户表（只存 scrypt 哈希+盐，不存明文）
+#   data/users/<账号>/calendar.json  校历      （用户可自行上传转换）
+#   data/users/<账号>/schedule.json  课表      （用户可自行上传转换）
+#   data/users/<账号>/memos.json     备忘录
+#   data/users/<账号>/plans.json     选课计划
+#   data/users/<账号>/plan.json      培养方案图谱
+#   data/users/<账号>/records.json   修读记录
+#   data/users/sessions.json         登录会话（重启不掉线靠它，含登录凭据）
+#
+#   为什么不入库：这是**运行这台服务器的机器上**才有的用户数据，
+#   含各人课表/备忘/培养方案，属个人数据；且与具体部署绑定，
+#   提交到仓库既无意义又泄露隐私。
+#   服务器换机器时，把整个 data/users/ 目录拷过去即可迁移。
+data/users/
+
 # 个人课表原始 PDF：教务导出件含**姓名与学号**，属个人信息，不入库。
 #   （data/校历/ 不含个人信息，可正常入库；运行时读的是
 #     infra/seed/school/ 下已匿名化的 schedule.json / calendar.json）
 data/个人课表/
+
+# 会话文件（仅在设置 JAVIS_SESSION_FILE 时产生；含登录态，不入库）
+data/sessions.json
+data/sessions.json.*
 
 data/_*
 docs/_*

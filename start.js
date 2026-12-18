@@ -309,19 +309,35 @@ async function main() {
   process.env.PORT = String(port);
   const { server } = require(path.join(ROOT, 'apps/api/src/server.js'));
 
+  // ★ 监听 0.0.0.0（而不是 127.0.0.1）：
+  //   需求是"局域网内其它终端也能访问"，绑回环地址只有本机连得上。
+  //   只想本机用就设 JAVIS_HOST=127.0.0.1。
+  const lan = require(path.join(ROOT, 'packages/providers/src/lan.js'));
+  const host = lan.listenHost();
+
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, '127.0.0.1', resolve);
+    server.listen(port, host, resolve);
   });
 
   SAY.ok('服务已启动');
 
+  // 局域网地址要在启动之后取，避免把"还没监听的地址"报给用户
+  const urls = lan.accessUrls(port);
   const opened = opts.open ? openBrowser(url) : false;
   console.log('');
   console.log('  ' + '-'.repeat(46));
-  console.log(`   访问地址:  ${url}`);
+  console.log(`   本机访问:  ${url}`);
   console.log(`   培养计划:  ${plan.majorName} ${plan.grade} 级`);
   console.log(`   图谱规模:  ${plan.stats.nodeCount} 节点 / ${plan.stats.edgeCount} 边`);
+  if (urls.localOnly) {
+    console.log('   ⚠ 当前仅监听本机（JAVIS_HOST=127.0.0.1），局域网其它设备无法访问');
+  } else if (urls.lan.length) {
+    console.log('   局域网访问（同一 WiFi/ZstuWlan 下的其它设备用这些地址）:');
+    for (const u of urls.lan) console.log(`     ${u}`);
+  } else {
+    console.log('   ⚠ 没检测到可用的局域网地址，请确认已连接 WiFi 或网线');
+  }
   console.log('  ' + '-'.repeat(46));
   console.log('');
   if (opts.open && opened) {

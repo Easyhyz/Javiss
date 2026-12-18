@@ -108,10 +108,404 @@
     $('loading').classList.toggle('show', on);
   }
 
+  // ---------- 账户 / 登录 ----------
+  // 设计：多账户是**附加**能力，不改动图谱与灵动岛的既有数据流。
+  //   未登录：一切照旧（演示身份）。
+  //   已登录：灵动岛与日历改用 /api/me/*，看到的是自己那份校历/课表/备忘。
+  // 这样"登录"只影响与自己数据相关的部分，图谱与其它功能不受影响。
+  const auth = {
+    user: null,
+    isAdmin: false,
+    ready: false, // 身份是否已经问过服务端
+  };
+
+  function authMsg(el, text, kind) {
+    const node = $(el);
+    if (!node) return;
+    node.textContent = text || '';
+    node.className = 'auth-msg' + (kind ? ' ' + kind : '');
+  }
+
+  /** 顶栏按钮：未登录显示"登录"，登录后显示"账号（角色）" */
+  function renderUserBtn() {
+    const btn = $('userBtn');
+    if (!btn) return;
+    if (auth.user) {
+      const role = auth.user.role === 'admin' ? '管理员' : '游客';
+      btn.textContent = `${auth.user.username}（${role}）`;
+      btn.className = 'btn user-btn on' + (auth.isAdmin ? ' admin' : '');
+      btn.title = '账号与数据管理';
+    } else {
+      btn.textContent = '登录';
+      btn.className = 'btn user-btn';
+      btn.title = '登录 / 切换账号';
+    }
+  }
+
+  /** 打开面板：已登录显示账户页，未登录显示登录页 */
+  function openAuth() {
+    $('authMask').hidden = false;
+    $('authLogin').hidden = !!auth.user;
+    $('authAccount').hidden = !auth.user;
+    authMsg('authMsg', '');
+    authMsg('authConvertMsg', '');
+    authMsg('authAdminMsg', '');
+    if (auth.user) {
+      renderAccount();
+    } else {
+      setTimeout(() => { const u = $('authUser'); if (u) u.focus(); }, 0);
+    }
+  }
+
+  function closeAuth() {
+    $('authMask').hidden = true;
+  }
+
+  /** 渲染"我的账号"页 */
+  async function renderAccount() {
+    if (!auth.user) return;
+    $('authWho').innerHTML = '';
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = auth.user.username;
+    const roleEl = document.createElement('span');
+    roleEl.className = 'auth-role' + (auth.isAdmin ? ' admin' : '');
+    roleEl.textContent = auth.user.role === 'admin' ? '管理员' : '游客';
+    $('authWho').appendChild(nameEl);
+    $('authWho').appendChild(roleEl);
+
+    // 数据现状：以服务端为准，避免前端自己猜
+    try {
+      const me = await api('/api/me');
+      const rows = [
+        ['课表', me.hasOwnSchedule ? '已导入' : '尚未导入（可通过下方转换导入）'],
+        ['校历', me.hasOwnCalendar ? '已设置' : '使用学校默认校历'],
+        ['备忘录', `${me.memoCount} 条`],
+        ['选课计划', `${me.planCount} 套`],
+        ['培养方案', me.plan.isBlank ? '未设置' : `${me.plan.majorName}（${me.plan.nodeCount} 个节点）`],
+      ];
+      const box = $('authData');
+      box.innerHTML = '';
+      for (const [k, v] of rows) {
+        const kd = document.createElement('div');
+        kd.className = 'k';
+        kd.textContent = k;
+        const vd = document.createElement('div');
+        vd.className = 'v' + (/未|尚未/.test(v) ? ' no' : '');
+        vd.textContent = v;
+        box.appendChild(kd);
+        box.appendChild(vd);
+      }
+    } catch (err) {
+      authMsg('authConvertMsg', '读取账号数据失败：' + err.message, 'err');
+    }
+
+    // 管理员：账号管理区
+    $('authAdminSec').hidden = !auth.isAdmin;
+    if (auth.isAdmin) await renderUsers();
+  }
+
+  /** 管理员：账号列表 */
+  async function renderUsers() {
+    let data;
+    try {
+      data = await api('/api/users');
+    } catch (err) {
+      authMsg('authAdminMsg', '读取账号列表失败：' + err.message, 'err');
+      return;
+    }
+    const box = $('authUsers');
+    box.innerHTML = '';
+    for (const u of data.users) {
+      const row = document.createElement('div');
+      row.className = 'auth-user-row' + (u.username === auth.user.username ? ' me' : '');
+
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = u.username + (u.username === auth.user.username ? '（我）' : '');
+      row.appendChild(name);
+
+      const role = document.createElement('span');
+      role.className = 'auth-role' + (u.role === 'admin' ? ' admin' : '');
+      role.textContent = u.role === 'admin' ? '管理员' : '游客';
+      row.appendChild(role);
+
+      const spacer = document.createElement('span');
+      spacer.className = 'spacer';
+      row.appendChild(spacer);
+
+      // 改角色
+      const roleBtn = document.createElement('button');
+      roleBtn.className = 'btn sm';
+      roleBtn.textContent = u.role === 'admin' ? '降为游客' : '升为管理员';
+      roleBtn.addEventListener('click', async () => {
+        try {
+          await apiSend(`/api/users/${encodeURIComponent(u.username)}/role`, 'POST', {
+            role: u.role === 'admin' ? 'guest' : 'admin',
+          });
+          authMsg('authAdminMsg', `已修改 ${u.username} 的角色`, 'ok');
+          // 若改的是自己，身份变了要刷新顶栏
+          if (u.username === auth.user.username) await refreshMe();
+          await renderUsers();
+        } catch (err) { authMsg('authAdminMsg', err.message, 'err'); }
+      });
+      row.appendChild(roleBtn);
+
+      // 重置密码
+      const pwBtn = document.createElement('button');
+      pwBtn.className = 'btn sm';
+      pwBtn.textContent = '改密码';
+      pwBtn.addEventListener('click', async () => {
+        const np = prompt(`把 ${u.username} 的密码改成：\n（只能用字母、数字、下划线）`);
+        if (np === null) return;
+        try {
+          await apiSend(`/api/users/${encodeURIComponent(u.username)}/password`, 'POST', { password: np });
+          authMsg('authAdminMsg', `已重置 ${u.username} 的密码（其旧登录已失效）`, 'ok');
+        } catch (err) { authMsg('authAdminMsg', err.message, 'err'); }
+      });
+      row.appendChild(pwBtn);
+
+      // 删除（不能删自己）
+      if (u.username !== auth.user.username) {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn sm danger';
+        delBtn.textContent = '删除';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`确定删除账号 ${u.username}？\n其课表/校历/备忘录/计划都会被一并删除，且不可恢复。`)) return;
+          try {
+            await apiSend(`/api/users/${encodeURIComponent(u.username)}`, 'DELETE');
+            authMsg('authAdminMsg', `已删除 ${u.username}`, 'ok');
+            await renderUsers();
+          } catch (err) { authMsg('authAdminMsg', err.message, 'err'); }
+        });
+        row.appendChild(delBtn);
+      }
+
+      box.appendChild(row);
+    }
+  }
+
+  /** 重新问一次身份（改角色/登录后调用） */
+  async function refreshMe() {
+    try {
+      const me = await api('/api/me');
+      auth.user = me.user;
+      auth.isAdmin = !!me.isAdmin;
+      auth.ready = true;
+    } catch {
+      auth.user = null;
+      auth.isAdmin = false;
+    }
+    renderUserBtn();
+    // 登录态变化会改变"看哪份数据"，因此刷新日历与当天详情。
+    // 不传 year/month：让服务端回到"今天所在月"，避免带着上一个账号的月份。
+    await reclaimCalendar();
+  }
+
+  /**
+   * 换了账号（或登出）后重新取日历。
+   * 刻意清空 selectedDate 与缓存：否则会残留上一个账号选中的日期，
+   * 表现为"登录后仍停在上一个人的那天"。
+   */
+  async function reclaimCalendar() {
+    if (typeof loadCalendar !== 'function') return;
+    state.island.selectedDate = null;
+    state.island.memos = [];
+    state.island.day = null;
+    try { await loadCalendar(); } catch { /* 日历是附加信息，失败不影响主流程 */ }
+  }
+
+  /** 登录 / 注册两种模式共用一个面板 */
+  let authMode = 'login'; // 'login' | 'register'
+
+  function setAuthMode(mode) {
+    authMode = mode === 'register' ? 'register' : 'login';
+    const isReg = authMode === 'register';
+    $('tabLogin').classList.toggle('active', !isReg);
+    $('tabRegister').classList.toggle('active', isReg);
+    $('authTitle').textContent = isReg ? '注册新账号' : '登录';
+    $('authSubmit').textContent = isReg ? '注册并登录' : '登录';
+    $('authPass2Field').hidden = !isReg;
+    $('authPass').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+    $('authFoot').innerHTML = isReg
+      ? '新账号为<strong>游客</strong>：课表、备忘录、培养方案初始为空，' +
+        '校历为学校默认校历，可自行上传转换。<br>' +
+        '权限更高的账号需要管理员在「账号管理」里创建。'
+      : '初始账号：<code>admin_huang</code> / <code>admin_HyLin</code>（管理员）、' +
+        '<code>test</code>（游客，密码 <code>1234</code>）<br>' +
+        '没有账号？点上面的「注册新账号」自己建一个（新账号为游客）。';
+    authMsg('authMsg', '');
+    // 切到注册时清掉确认框，避免残留上一次输入
+    if (isReg) $('authPass2').value = '';
+  }
+
+  /** 登录 */
+  async function doLogin() {
+    const username = ($('authUser').value || '').trim();
+    const password = $('authPass').value || '';
+    if (!username || !password) {
+      authMsg('authMsg', '账号和密码都不能为空', 'err');
+      return;
+    }
+    authMsg('authMsg', '登录中…');
+    try {
+      await apiSend('/api/login', 'POST', { username, password });
+      $('authPass').value = '';
+      await refreshMe();
+      authMsg('authMsg', '');
+      $('authLogin').hidden = true;
+      $('authAccount').hidden = false;
+      await renderAccount();
+    } catch (err) {
+      authMsg('authMsg', err.message, 'err');
+    }
+  }
+
+  /** 注册（成功后自动登录） */
+  async function doRegister() {
+    const username = ($('authUser').value || '').trim();
+    const password = $('authPass').value || '';
+    const password2 = $('authPass2').value || '';
+    if (!username || !password) {
+      authMsg('authMsg', '账号和密码都不能为空', 'err');
+      return;
+    }
+    if (password !== password2) {
+      authMsg('authMsg', '两次输入的密码不一致', 'err');
+      return;
+    }
+    authMsg('authMsg', '注册中…');
+    try {
+      await apiSend('/api/register', 'POST', { username, password });
+      $('authPass').value = '';
+      $('authPass2').value = '';
+      await refreshMe();
+      $('authLogin').hidden = true;
+      $('authAccount').hidden = false;
+      await renderAccount();
+      authMsg('authConvertMsg', '注册成功，已自动登录。可在此上传自己的校历与课表。', 'ok');
+    } catch (err) {
+      authMsg('authMsg', err.message, 'err');
+    }
+  }
+
+  /** 面板上的主按钮：按当前模式分发 */
+  function submitAuth() {
+    if (authMode === 'register') return doRegister();
+    return doLogin();
+  }
+
+  /** 登出 */
+  async function doLogout() {
+    try {
+      await apiSend('/api/logout', 'POST', {});
+    } catch { /* 即便失败也继续清本地状态 */ }
+    auth.user = null;
+    auth.isAdmin = false;
+    renderUserBtn();
+    closeAuth();
+    await reclaimCalendar();
+  }
+
+  /** 把校历/课表 JSON 交给转换 API 并写入自己 */
+  async function convertAndSave(kind) {
+    const who = auth.user.username;
+    const raw = ($('authJson').value || '').trim();
+    if (!raw) {
+      authMsg('authConvertMsg', '请先把 JSON 粘贴到下面的文本框', 'err');
+      return;
+    }
+    authMsg('authConvertMsg', '正在转换…');
+    try {
+      const res = await fetch(`/api/convert/${kind}/${encodeURIComponent(who)}`, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: raw,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // 关键：转换失败时服务端**不会**写入，把原因如实告诉用户
+        const detail = (data.warnings || []).slice(0, 5).join('；');
+        authMsg('authConvertMsg', `转换未通过：${data.error || detail || 'HTTP ' + res.status}`, 'err');
+        return;
+      }
+      const kindName = kind === 'calendar' ? '校历' : '课表';
+      let extra = '';
+      if (kind === 'calendar') extra = `（${data.detected.weekCount} 个教学周）`;
+      else extra = `（${data.detected.courseCount} 门课 / ${data.detected.sessionCount} 次课）`;
+      const warns = (data.warnings || []).length ? `，${data.warnings.length} 条提示` : '';
+      authMsg('authConvertMsg', `${kindName}已导入 ${extra}${warns}`, 'ok');
+      if ((data.warnings || []).length) console.warn('[convert] warnings:', data.warnings);
+      await renderAccount();
+      // 校历/课表变了，日历与当天详情要重新拉，否则界面还是旧数据
+      await reclaimCalendar();
+    } catch (err) {
+      authMsg('authConvertMsg', '请求失败：' + err.message, 'err');
+    }
+  }
+
+  /** 下载模板（存成 JSON 文件，管理员照着填或改） */
+  async function downloadTemplates() {
+    try {
+      const t = await api('/api/convert/templates');
+      const blob = new Blob([JSON.stringify(t.templates, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'javiss-templates.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      authMsg('authConvertMsg', '模板已下载：calendar（校历）与 schedule（课表）各一份', 'ok');
+    } catch (err) {
+      authMsg('authConvertMsg', '取模板失败：' + err.message, 'err');
+    }
+  }
+
+  function initAuth() {
+    $('userBtn').addEventListener('click', openAuth);
+    $('authClose').addEventListener('click', closeAuth);
+    // 点遮罩空白处关闭（点面板内部不关）
+    $('authMask').addEventListener('click', (ev) => { if (ev.target === $('authMask')) closeAuth(); });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !$('authMask').hidden) closeAuth();
+    });
+    $('authSubmit').addEventListener('click', submitAuth);
+    $('tabLogin').addEventListener('click', () => setAuthMode('login'));
+    $('tabRegister').addEventListener('click', () => setAuthMode('register'));
+    // 回车直接提交（注册模式下三格都支持）
+    for (const id of ['authUser', 'authPass', 'authPass2']) {
+      $(id).addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submitAuth(); });
+    }
+    setAuthMode('login');
+    $('authLogout').addEventListener('click', doLogout);
+    $('authChangeCal').addEventListener('click', () => convertAndSave('calendar'));
+    $('authChangeSched').addEventListener('click', () => convertAndSave('schedule'));
+    $('authTemplates').addEventListener('click', downloadTemplates);
+    $('newUserBtn').addEventListener('click', async () => {
+      const username = ($('newUserName').value || '').trim();
+      const password = $('newUserPass').value || '';
+      const role = $('newUserRole').value;
+      if (!username || !password) {
+        authMsg('authAdminMsg', '新账号的账号和密码都不能为空', 'err');
+        return;
+      }
+      try {
+        await apiSend('/api/users', 'POST', { username, password, role });
+        $('newUserName').value = '';
+        $('newUserPass').value = '';
+        authMsg('authAdminMsg', `已新建账号 ${username}`, 'ok');
+        await renderUsers();
+      } catch (err) { authMsg('authAdminMsg', err.message, 'err'); }
+    });
+  }
   // ---------- 初始化 ----------
   async function init() {
     showLoading(true);
     try {
+      // 账户先就位：它决定后面日历/备忘读"自己那份"还是"演示数据"。
+      // 失败也不阻断页面（未登录时接口本来就会返回 user:null）。
+      initAuth();
+      await refreshMe();
+
       const [graph, studentsResp] = await Promise.all([
         api(`/api/plans/zstu-2024-0809/graph?v=${encodeURIComponent(buildId())}`),
         api('/api/students'),
@@ -172,9 +566,12 @@
       // 左键拖动平移画布（仅动画后绑一次，避免重复监听）
       initCanvasDrag();
 
-      // 缩放：按钮 + Ctrl/⌘+滚轮
+      // 缩放：按钮 + Ctrl/⌘+滚轮 + 手机双指捏合
       initCanvasZoom();
       updateZoomLabel();
+
+      // 学分栏折叠（手机上默认折叠，把首屏让给图谱）
+      initSummaryCollapse();
 
       // 选修规则与图谱并行加载：规则只影响同心圆与选课校验，
       // 单独失败也不该阻断图谱显示。
@@ -221,6 +618,60 @@
   }
 
   // ---------- 顶部缺口总览 ----------
+  /** 折叠摘要条上的文字：折叠后仍能看到关键进度 */
+  function updateSummaryBrief() {
+    const el = $('summaryBrief');
+    if (!el) return;
+    const g = state.gap;
+    if (!g) { el.textContent = '--'; return; }
+    const failed = g.atRisk.filter((x) => x.kind === 'failed').length;
+    el.textContent = `${g.percent}% · 已修 ${g.earnedTotal}/${g.requiredTotal} 学分` +
+      (failed ? ` · 挂科 ${failed} 门` : '');
+  }
+
+  /**
+   * 学分栏折叠/展开。
+   * 为什么由 JS 控制而不是纯 CSS：折叠状态需要记住（localStorage），
+   * 否则每次进页面都要重新收一次；窄屏用户主要在手机上看。
+   */
+  function setSummaryCollapsed(collapsed, opts = {}) {
+    const sec = $('summary');
+    if (!sec) return;
+    sec.classList.toggle('summary-collapsed', !!collapsed);
+    const head = $('summaryHead');
+    if (head) head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const btn = $('summaryToggle');
+    if (btn) btn.textContent = collapsed ? '展开' : '收起';
+    // 折叠改变可视高度；SVG 尺寸在 render() 里设置，故折叠后重画一次，
+    // 让画布铺满新腾出来的空间（否则底部会留一块空白）。
+    if (opts.remeasure !== false && state.graph) {
+      requestAnimationFrame(() => { try { render(); } catch { /* 图谱未就绪 */ } });
+    }
+    try { localStorage.setItem('javiss.summaryCollapsed', collapsed ? '1' : '0'); } catch { /* 隐私模式忽略 */ }
+  }
+
+  function initSummaryCollapse() {
+    // 恢复上次的选择；没有记录时，窄屏默认折叠（首屏让给图谱）
+    let saved = null;
+    try { saved = localStorage.getItem('javiss.summaryCollapsed'); } catch { /* ignore */ }
+    const narrow = window.matchMedia('(max-width: 768px)').matches;
+    const collapsed = saved === null ? narrow : saved === '1';
+    setSummaryCollapsed(collapsed, { remeasure: false });
+
+    const toggle = (ev) => {
+      if (ev) ev.stopPropagation();
+      setSummaryCollapsed(!$('summary').classList.contains('summary-collapsed'));
+    };
+    const head = $('summaryHead');
+    if (head) {
+      head.addEventListener('click', toggle);
+      // 键盘可达（role=button 就要能用回车/空格触发）
+      head.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(ev); }
+      });
+    }
+  }
+
   function renderSummary() {
     const g = state.gap;
     if (!g) return;
@@ -274,6 +725,9 @@
         <div class="bar-track"><div class="bar-fill" style="width:0%;background:#CBD5E1"></div></div>`;
       wrap.appendChild(note);
     }
+
+    // 折叠条上的摘要也要跟着刷新，否则收起后显示的还是旧数字
+    updateSummaryBrief();
   }
 
   // ---------- 图例（可点击过滤） ----------
@@ -891,7 +1345,7 @@
     updateZoomLabel();
   }
 
-  /** 绑定缩放交互：按钮 + Ctrl/⌘+滚轮 */
+  /** 绑定缩放交互：按钮 + Ctrl/⌘+滚轮 + 手机双指捏合 */
   function initCanvasZoom() {
     $('zoomIn').addEventListener('click', zoomIn);
     $('zoomOut').addEventListener('click', zoomOut);
@@ -916,7 +1370,101 @@
       },
       { passive: false }
     );
+
+    initPinchZoom(sc);
   }
+
+  /**
+   * 手机双指捏合缩放。
+   *
+   * 为什么单独用 touch 事件而不是 pointer：
+   *   iOS Safari 对多指手势只稳定地走 touchstart/touchmove（pointer 事件
+   *   在部分版本上拿不到两指的完整坐标）。这里用 touch 最可靠。
+   *
+   * 关键点：
+   *   · 只在**恰好两指**时生效；单指仍交给画布原生滚动，不抢手势。
+   *   · 直接对比"当前两指距离 / 起始两指距离"来算倍率，
+   *     而不是累乘每次 move 的增量 —— 后者会因浮点累积而漂移。
+   *   · 锚点取两指中点，符合"捏哪里就放大哪里"的直觉。
+   *   · 必须 preventDefault，否则会触发浏览器自身的页面缩放。
+   */
+  function initPinchZoom(sc) {
+    let startDist = 0;
+    let startZoom = 1;
+    let active = false;
+
+    const dist = (t1, t2) => Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    const mid = (t1, t2) => ({
+      x: (t1.clientX + t2.clientX) / 2,
+      y: (t1.clientY + t2.clientY) / 2,
+    });
+
+    sc.addEventListener(
+      'touchstart',
+      (ev) => {
+        if (ev.touches.length !== 2) return;
+        active = true;
+        startDist = dist(ev.touches[0], ev.touches[1]);
+        startZoom = state.zoom.value;
+      },
+      { passive: true }
+    );
+
+    sc.addEventListener(
+      'touchmove',
+      (ev) => {
+        if (!active || ev.touches.length !== 2) return;
+        const d = dist(ev.touches[0], ev.touches[1]);
+        if (!startDist || !d) return;
+
+        // 页面缩放必须拦掉，否则图谱没缩放、整个页面先被放大了
+        ev.preventDefault();
+
+        const target = Math.min(state.zoom.max, Math.max(state.zoom.min, startZoom * (d / startDist)));
+        if (Math.abs(target - state.zoom.value) < 0.001) return;
+
+        const factor = target / state.zoom.value;
+        const m = mid(ev.touches[0], ev.touches[1]);
+        zoomBy(factor, m.x, m.y);
+        updateZoomLabel();
+      },
+      { passive: false }
+    );
+
+    const end = (ev) => {
+      // 剩下一指时结束手势，避免"一指拖动"被当成继续缩放
+      if (ev.touches && ev.touches.length >= 2) return;
+      active = false;
+      startDist = 0;
+    };
+    sc.addEventListener('touchend', end, { passive: true });
+    sc.addEventListener('touchcancel', end, { passive: true });
+
+    // iOS Safari 专属：双指手势会触发 gesturestart 系列并缩放整页，
+    // 必须拦掉，否则与我们的捏合缩放打架（表现为"整页变大、图画没变"）。
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+      sc.addEventListener(type, (ev) => ev.preventDefault(), { passive: false });
+    }
+
+    // 双击复位（手机上比去点小按钮方便；滚轮/按钮仍照旧）
+    let lastTap = 0;
+    sc.addEventListener(
+      'touchend',
+      (ev) => {
+        if (ev.touches.length !== 0) return;
+        // 只在没移动过、单指轻点时算双击
+        const now = Date.now();
+        if (now - lastTap < 300) {
+          zoomReset();
+          lastTap = 0;
+        } else {
+          lastTap = now;
+        }
+      },
+      { passive: true }
+    );
+  }
+
 
   // ---------- 交互 ----------
   /**
@@ -1889,7 +2437,9 @@
   async function loadCalendar(year, month) {
     const q = year && month ? `?year=${year}&month=${month}` : '';
     try {
-      const c = await api('/api/calendar' + q);
+      // 已登录 → 读自己那份（/api/me/calendar）；未登录 → 演示视图。
+      // 路径不同但响应结构完全一致，所以下游渲染代码无需区分。
+      const c = await api((auth.user ? '/api/me/calendar' : '/api/calendar') + q);
       state.island.calendar = c;
       if (!state.island.selectedDate) state.island.selectedDate = c.today;
       renderCalendar();
@@ -1984,11 +2534,16 @@
   }
 
   // ---------- 备忘录 ----------
+  /** 备忘接口前缀：登录后用自己那份，未登录用演示数据 */
+  function memoBase() {
+    return auth.user ? '/api/me/memos' : '/api/memos';
+  }
+
   async function loadMemos() {
     const date = state.island.selectedDate;
     if (!date) return;
     try {
-      const r = await api(`/api/memos?from=${encodeURIComponent(date)}&to=${encodeURIComponent(date)}`);
+      const r = await api(`${memoBase()}?from=${encodeURIComponent(date)}&to=${encodeURIComponent(date)}`);
       state.island.memos = r.memos || [];
     } catch (err) {
       state.island.memos = [];
@@ -2004,7 +2559,7 @@
     const date = state.island.selectedDate;
     if (!date) return;
     try {
-      const d = await api(`/api/day?date=${encodeURIComponent(date)}`);
+      const d = await api(`${auth.user ? '/api/me/day' : '/api/day'}?date=${encodeURIComponent(date)}`);
       state.island.day = d;
     } catch (err) {
       // 课程/校历是附加信息，失败不能让备忘也用不了
@@ -2131,7 +2686,7 @@
 
     $('memoAdd').disabled = true;
     try {
-      await apiSend('/api/memos', 'POST', { date, text });
+      await apiSend(memoBase(), 'POST', { date, text });
       input.value = '';
       setMemoHint('已添加', 'ok');
       await loadMemos();
@@ -2147,7 +2702,7 @@
   async function removeMemo(id) {
     const date = state.island.selectedDate;
     try {
-      await apiSend(`/api/memos/${encodeURIComponent(date)}/${encodeURIComponent(id)}`, 'DELETE');
+      await apiSend(`${memoBase()}/${encodeURIComponent(date)}/${encodeURIComponent(id)}`, 'DELETE');
       setMemoHint('已删除', 'ok');
       await loadMemos();
       await refreshMemoDates();
@@ -2161,7 +2716,7 @@
     const c = state.island.calendar;
     if (!c) return;
     try {
-      const r = await api(`/api/memos?from=${c.prefill.from}&to=${c.prefill.to}`);
+      const r = await api(`${memoBase()}?from=${c.prefill.from}&to=${c.prefill.to}`);
       const dates = new Set(r.memos.map((m) => m.date));
       c.memoDates = Array.from(dates);
       c.memoCount = r.count;

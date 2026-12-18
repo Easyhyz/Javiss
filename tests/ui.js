@@ -15,7 +15,10 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// 浏览器路径改为公共探测（Chrome → Edge → Chromium），
+// 否则只有 Edge 的机器上会「浏览器未就绪」而误判为代码失败。
+const { requireBrowser } = require('./browser');
+const CHROME = requireBrowser('ui');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787';
 const OUT = 'D:/code/GitHub/project/Javiss/data';
 const CDP_PORT = 9333;

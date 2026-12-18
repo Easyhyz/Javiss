@@ -36,8 +36,20 @@ function plansPath() {
   return process.env.JAVIS_PLANS_PATH || path.join(ROOT, 'infra/seed/mock/plans.json');
 }
 
+/**
+ * 多账户数据目录。用户规模小，直接用服务器上的文件夹当"数据库"。
+ * 可用 JAVIS_USERS_DIR 覆盖（测试隔离用）。
+ */
+function usersDir() {
+  return process.env.JAVIS_USERS_DIR || path.join(ROOT, 'data/users');
+}
+
 module.exports = {
   ROOT,
+  usersDir,
+  get USERS_DIR() {
+    return usersDir();
+  },
   PLAN_PATH: path.join(ROOT, 'infra/seed/plan/zstu-2024-0809/extracted.fixed.json'),
   MOCK_STUDENTS_PATH: path.join(ROOT, 'infra/seed/mock/students.json'),
   // 备忘录：用户自己写的数据，不是学籍信息，因此不进 MockProvider。

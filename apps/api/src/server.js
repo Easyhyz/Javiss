@@ -32,6 +32,12 @@ const MemoStore = require('../../../packages/providers/src/memo-store');
 const PlanStore = require('../../../packages/providers/src/plan-store');
 const { getSchoolData } = require('../../../packages/providers/src/school-loader');
 const { PLAN_PATH, PUBLIC_DIR, ROOT } = require('../../../packages/providers/src/paths');
+const usersStore = require('../../../packages/providers/src/users-store');
+const lan = require('../../../packages/providers/src/lan');
+const Auth = require('./auth');
+const routesMe = require('./routes-me');
+const routesAccounts = require('./routes-accounts');
+const { sendJson, sendError, readJsonBody } = require('./http-util');
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8787;
 
@@ -104,45 +110,9 @@ function buildGraph() {
 }
 
 // ---------- 响应工具 ----------
-function sendJson(res, status, body, headers = {}) {
-  const data = JSON.stringify(body);
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(data),
-    ...headers,
-  });
-  res.end(data);
-}
-
-function sendError(res, status, message, extra = {}) {
-  sendJson(res, status, { error: message, ...extra });
-}
-
-/** 读取请求体并解析 JSON。有大小上限，避免超大 body 打满内存。 */
-function readJsonBody(req, limitBytes = 64 * 1024) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-    req.on('data', (c) => {
-      size += c.length;
-      if (size > limitBytes) {
-        reject(new Error('请求体过大'));
-        req.destroy();
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on('end', () => {
-      if (!chunks.length) return resolve({});
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf-8')));
-      } catch {
-        reject(new Error('请求体不是合法 JSON'));
-      }
-    });
-    req.on('error', reject);
-  });
-}
+// sendJson / sendError / readJsonBody 已抽到 ./http-util，
+// 因为新增的路由模块（routes-me / routes-accounts）也要用，
+// 放在这里会造成"路由 require server、server 又 require 路由"的循环依赖。
 
 /** P2 数据统一出口：必须标注来源与权限，前端据此显示"演示数据" */
 function tagPrivate(payload) {
@@ -158,6 +128,15 @@ function tagPrivate(payload) {
 // ---------- 路由 ----------
 async function handleApi(req, res, pathname, query) {
   const method = req.method || 'GET';
+
+  // 0. 身份解析 + 新增路由（多账户 / 转换）
+  //    身份只来自服务端会话（Cookie），不信任请求里的用户名。
+  Auth.resolve(req);
+
+  // 账户相关（登录/登出/账号管理/转换）—— 与既有演示视图互不影响
+  if (await routesAccounts.handle(req, res, pathname, query, method)) return;
+  // 当前账户自己的数据（要求登录）
+  if (await routesMe.handle(req, res, pathname, query, method)) return;
 
   // 1. 培养计划列表
   if (pathname === '/api/plans') {
@@ -793,9 +772,28 @@ if (require.main === module) {
   }
   console.log('[plan] 学分守恒校验通过 ✓');
 
-  server.listen(PORT, '127.0.0.1', () => {
-    console.log(`\nJavis 服务已启动: http://127.0.0.1:${PORT}`);
-    console.log(`图谱页面:        http://127.0.0.1:${PORT}/`);
+  // 首次运行写入内置账号（幂等：已存在则只补齐缺失的数据文件）
+  try {
+    usersStore.ensureInitialized();
+  } catch (err) {
+    console.error(`[users] 账号初始化失败（不影响演示视图）：${err.message}`);
+  }
+
+  // 监听 0.0.0.0：局域网内其它设备才能访问。
+  // 只想本机用就设 JAVIS_HOST=127.0.0.1。
+  const host = lan.listenHost();
+  server.listen(PORT, host, () => {
+    const urls = lan.accessUrls(PORT, BUILD_ID);
+    console.log(`\nJavis 服务已启动（监听 ${host}:${PORT}）`);
+    console.log(`  本机访问:   ${urls.local}`);
+    if (urls.localOnly) {
+      console.log('  ⚠ 当前仅监听本机（JAVIS_HOST=127.0.0.1），局域网其它设备无法访问');
+    } else if (urls.lan.length) {
+      console.log('  局域网访问（同一 ZstuWlan 下的其它设备用这些地址）:');
+      for (const u of urls.lan) console.log(`    ${u}`);
+    } else {
+      console.log('  ⚠ 没检测到可用的局域网地址，请确认已连接 WiFi/网线');
+    }
   });
 }
 

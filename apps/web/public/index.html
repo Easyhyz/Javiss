@@ -83,11 +83,110 @@
       <button id="toggleEdges" class="btn" title="显示/隐藏推导的先修关系">推导关系</button>
       <button id="toggleLabels" class="btn">课程名</button>
       <button id="resetView" class="btn">复位</button>
+      <!-- 账户：未登录显示"登录"，登录后显示"账号（角色）" -->
+      <button id="userBtn" class="btn user-btn" title="登录 / 切换账号">登录</button>
     </div>
   </header>
 
+  <!-- 登录 / 账户面板（默认隐藏；由 app.js 控制） -->
+  <div class="auth-mask" id="authMask" hidden>
+    <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="auth-close" id="authClose" aria-label="关闭">×</button>
+
+      <!-- 未登录：登录 / 注册（两个标签页） -->
+      <div id="authLogin">
+        <h3 id="authTitle">登录</h3>
+
+        <!-- 标签切换 -->
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" id="tabLogin" role="tab" type="button">登录</button>
+          <button class="auth-tab" id="tabRegister" role="tab" type="button">注册新账号</button>
+        </div>
+
+        <p class="auth-hint">
+          服务器上的每个账号各有一份自己的课表、校历与备忘录。<br>
+          账号与密码只能使用英文字母大小写、阿拉伯数字和符号 <code>_</code>（长度 ≥ 1）。
+        </p>
+
+        <label class="auth-field">
+          <span>账号</span>
+          <input id="authUser" type="text" autocomplete="username" placeholder="例如 admin_huang">
+        </label>
+        <label class="auth-field">
+          <span>密码</span>
+          <input id="authPass" type="password" autocomplete="current-password" placeholder="密码">
+        </label>
+        <!-- 注册时多一个确认密码，避免手滑打错后自己也进不去 -->
+        <label class="auth-field" id="authPass2Field" hidden>
+          <span>确认密码</span>
+          <input id="authPass2" type="password" autocomplete="new-password" placeholder="再输一次密码">
+        </label>
+
+        <div class="auth-msg" id="authMsg"></div>
+        <div class="auth-actions">
+          <button class="btn primary" id="authSubmit">登录</button>
+        </div>
+        <p class="auth-foot" id="authFoot">
+          初始账号：<code>admin_huang</code> / <code>admin_HyLin</code>（管理员）、
+          <code>test</code>（游客，密码 <code>1234</code>）<br>
+          没有账号？点上面的「注册新账号」自己建一个（新账号为游客）。
+        </p>
+      </div>
+
+      <!-- 已登录：账号信息 + 数据转换 + 管理员用户管理 -->
+      <div id="authAccount" hidden>
+        <h3>我的账号</h3>
+        <div class="auth-who" id="authWho"></div>
+
+        <div class="auth-sec">
+          <h4>我的数据</h4>
+          <div class="auth-data" id="authData"></div>
+          <div class="auth-actions">
+            <button class="btn sm" id="authChangeCal">上传校历（转换）</button>
+            <button class="btn sm" id="authChangeSched">上传课表（转换）</button>
+            <button class="btn sm" id="authTemplates">下载模板</button>
+          </div>
+          <textarea id="authJson" class="auth-json" rows="6"
+            placeholder="把校历或课表的 JSON 粘贴到这里，再点上面的「上传…」按钮&#10;支持字段别名与多种日期写法；转换失败会给出原因，且不会覆盖原有数据。"></textarea>
+          <div class="auth-msg" id="authConvertMsg"></div>
+        </div>
+
+        <!-- 仅管理员可见 -->
+        <div class="auth-sec" id="authAdminSec" hidden>
+          <h4>账号管理（管理员）</h4>
+          <div class="auth-newuser">
+            <input id="newUserName" type="text" placeholder="新账号">
+            <input id="newUserPass" type="text" placeholder="密码">
+            <select id="newUserRole">
+              <option value="guest">游客</option>
+              <option value="admin">管理员</option>
+            </select>
+            <button class="btn sm primary" id="newUserBtn">新建</button>
+          </div>
+          <div class="auth-msg" id="authAdminMsg"></div>
+          <div class="auth-users" id="authUsers"></div>
+        </div>
+
+        <div class="auth-actions">
+          <button class="btn sm danger" id="authLogout">退出登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 缺口总览（首屏默认视图） -->
   <section class="summary" id="summary">
+    <!-- 折叠条：手机上默认显示，点它可把整块学分栏收起来，
+         把首屏让给图谱。摘要里同步显示完成度，折叠后不至于"看不见进度"。 -->
+    <div class="summary-head" id="summaryHead" role="button" tabindex="0"
+         aria-controls="summaryBody" aria-expanded="true">
+      <span class="sh-arrow">▾</span>
+      <span class="sh-title">修读进度</span>
+      <span class="sh-brief" id="summaryBrief">--</span>
+      <button class="sh-toggle" id="summaryToggle" type="button">收起</button>
+    </div>
+
+    <div class="summary-body" id="summaryBody">
     <div class="summary-main">
       <div class="ring-wrap">
         <svg viewBox="0 0 120 120" class="ring">
@@ -120,6 +219,7 @@
       <div class="demo-badge" id="demoBadge">演示数据</div>
     </div>
     <div class="module-bars" id="moduleBars"></div>
+    </div><!-- /summary-body -->
   </section>
 
   <!-- 图例 -->

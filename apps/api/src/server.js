@@ -28,6 +28,7 @@ const { URL } = require('url');
 const core = require('../../../packages/kg-core/src');
 const { MockProvider } = require('../../../packages/providers/src/mock/mock-provider');
 const { getWeather } = require('../../../packages/providers/src/weather');
+const { getNotices } = require('../../../packages/providers/src/notices');
 const MemoStore = require('../../../packages/providers/src/memo-store');
 const PlanStore = require('../../../packages/providers/src/plan-store');
 const { getSchoolData } = require('../../../packages/providers/src/school-loader');
@@ -290,6 +291,24 @@ async function handleApi(req, res, pathname, query) {
     const status = payload.ok ? 200 : 503;
     // 降级结果也要给前端缓存，避免每次刷新都去等 8 秒超时
     return sendJson(res, status, payload, { 'Cache-Control': 'no-store' });
+  }
+
+  // 8.5 学校官网的通知公告与重要活动（P0 公开）。
+  //     数据来自官网公开页面，属公开信息，与账户无关（谁看都一样）。
+  //     与天气同样的原则：官网不可达时降级返回，绝不拖垮主页面。
+  if (pathname === '/api/notices') {
+    const force = query.get('force') === '1';
+    const keysRaw = query.get('keys');
+    const keys = keysRaw ? keysRaw.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+    const limitRaw = parseInt(query.get('limit'), 10);
+    const payload = await getNotices({
+      force,
+      keys,
+      limit: Number.isInteger(limitRaw) && limitRaw > 0 ? limitRaw : undefined,
+    });
+    // 与天气一致：即使降级也返回 200（前端据 ok/degraded 显示"暂时读不到"），
+    // 只有完全取不到任何栏目时才用 503，让上游能识别"这次真的没数据"。
+    return sendJson(res, payload.ok ? 200 : 503, payload, { 'Cache-Control': 'no-store' });
   }
 
   // 9. 日历（月历网格由服务端算，前端只渲染）

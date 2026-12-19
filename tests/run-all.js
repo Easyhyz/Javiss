@@ -186,6 +186,26 @@ async function main() {
       console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
     }
 
+    // 8.58 学校官网通知 / 重要活动（[S] 纯解析与接口；[T] 真实浏览器面板）
+    //      [S] 不依赖浏览器；官网不可达时它内部会跳过联网断言（不算失败）。
+    console.log('\n▶ [S] 学校官网通知 · 重要活动\n');
+    const notices = runNode([path.join(ROOT, 'tests/notices.js')]);
+    if (notices.status !== 0) {
+      console.error('\n官网通知测试失败');
+      process.exitCode = 1;
+    }
+
+    if (!!chrome) {
+      console.log('\n▶ [T] 校园通知面板验证\n');
+      const noticesUi = runNode([path.join(ROOT, 'tests/notices-ui.js')]);
+      if (noticesUi.status !== 0) {
+        console.error('\n校园通知面板测试失败');
+        process.exitCode = 1;
+      }
+    } else {
+      console.log('  跳过：未找到浏览器（Chrome / Edge / Chromium）');
+    }
+
     // 8.6 选课计划真实渲染（同心圆 / 预选 / 方向互斥）
     //     必须用独立的数据文件，避免测试打乱用户真实的选课计划
     if (!!chrome) {

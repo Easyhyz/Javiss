@@ -105,7 +105,8 @@ async function main() {
   await sleep(1500);
 
   // 切到大一新生：该身份下几乎所有选修课都未修，能看到全部类别
-  await ev(`(function(){var s=document.getElementById('studentSelect');s.value='demo-freshman';s.dispatchEvent(new Event('change'));return true;})()`);
+  // #19：没有身份下拉了，改用演示账号登录（仍然是三个演示学生之一）
+  await ev(`window.__javis.loginDemo('demo_freshman').then(function(){return true;})`);
   await sleep(2500);
 
   console.log('[0] 类别簇结构（同类聚在一起）');
@@ -225,11 +226,7 @@ async function main() {
   check('再次点击可恢复', restored === beforeHide.rings, `restored=${restored} before=${beforeHide.rings}`);
 
   console.log('\n[6] 成绩换算（新规则：60→1.0, 90→4.0, 91→4.1）');
-  const gpaCheck = await ev(`(function(){
-    var s = document.getElementById('studentSelect');
-    s.value='demo-junior'; s.dispatchEvent(new Event('change'));
-    return true;
-  })()`);
+  await ev(`window.__javis.loginDemo('demo_junior').then(function(){return true;})`);
   await sleep(2200);
   // 从页面数据反查一条有成绩的记录，验证 GPA 与分数符合 (score-50)/10
   const gpaInfo = await ev(`(async function(){

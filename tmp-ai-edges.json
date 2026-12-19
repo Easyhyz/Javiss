@@ -1,0 +1,723 @@
+[
+  {
+    "from": "58094",
+    "to": "58116",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "62647",
+    "to": "62612",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58095",
+    "to": "58114",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58100",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58056",
+    "to": "58082",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58144",
+    "to": "58145",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58058",
+    "to": "58085",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58112",
+    "to": "58119",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58007",
+    "to": "58086",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58098",
+    "to": "58117",
+    "confidence": 0.95,
+    "reason": "课程设计依赖同名理论课",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "62500",
+    "to": "62647",
+    "confidence": 0.9,
+    "reason": "数据结构需要编程基础",
+    "sourceIds": [
+      "cs61b",
+      "cs61c",
+      "cs162",
+      "ossu"
+    ]
+  },
+  {
+    "from": "62500",
+    "to": "58144",
+    "confidence": 0.86,
+    "reason": "面向对象程序设计需要编程基础",
+    "sourceIds": [
+      "cs61b",
+      "ossu"
+    ]
+  },
+  {
+    "from": "62500",
+    "to": "58056",
+    "confidence": 0.9,
+    "reason": "操作系统需要 C 语言编程",
+    "sourceIds": [
+      "cs162",
+      "mit-6s081"
+    ]
+  },
+  {
+    "from": "62647",
+    "to": "58056",
+    "confidence": 0.93,
+    "reason": "操作系统需要数据结构",
+    "sourceIds": [
+      "cs162"
+    ]
+  },
+  {
+    "from": "62647",
+    "to": "58095",
+    "confidence": 0.93,
+    "reason": "算法导论需要数据结构",
+    "sourceIds": [
+      "cs170"
+    ]
+  },
+  {
+    "from": "62611",
+    "to": "58095",
+    "confidence": 0.9,
+    "reason": "算法需要离散数学",
+    "sourceIds": [
+      "cs170",
+      "ossu"
+    ]
+  },
+  {
+    "from": "62500",
+    "to": "58098",
+    "confidence": 0.78,
+    "reason": "数据库需要编程基础",
+    "sourceIds": [
+      "cs186"
+    ]
+  },
+  {
+    "from": "62647",
+    "to": "58098",
+    "confidence": 0.85,
+    "reason": "数据库需要数据结构",
+    "sourceIds": [
+      "cs186"
+    ]
+  },
+  {
+    "from": "62500",
+    "to": "62521",
+    "confidence": 0.82,
+    "reason": "计算机组成原理需要 C 编程",
+    "sourceIds": [
+      "cs61c"
+    ]
+  },
+  {
+    "from": "62647",
+    "to": "62521",
+    "confidence": 0.78,
+    "reason": "计算机组成原理需要数据结构基础",
+    "sourceIds": [
+      "cs61c"
+    ]
+  },
+  {
+    "from": "58144",
+    "to": "58150",
+    "confidence": 0.8,
+    "reason": "软件工程需要面向对象基础",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "62500",
+    "to": "58150",
+    "confidence": 0.75,
+    "reason": "软件工程需要编程基础",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "58144",
+    "to": "58158",
+    "confidence": 0.74,
+    "reason": "移动应用开发需要面向对象基础",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "58007",
+    "to": "58113",
+    "confidence": 0.8,
+    "reason": "数据信息安全需要计算机网络",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "58007",
+    "to": "58154",
+    "confidence": 0.8,
+    "reason": "网络智能应用实践需要计算机网络",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "58112",
+    "to": "58146",
+    "confidence": 0.85,
+    "reason": "嵌入式系统需要单片机基础",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58112",
+    "to": "58155",
+    "confidence": 0.8,
+    "reason": "物联网技术需要单片机基础",
+    "sourceIds": [
+      "zstu-plan",
+      "ossu"
+    ]
+  },
+  {
+    "from": "58056",
+    "to": "58147",
+    "confidence": 0.8,
+    "reason": "嵌入式智能体实践需要操作系统",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58146",
+    "to": "58147",
+    "confidence": 0.82,
+    "reason": "嵌入式智能体实践需要嵌入式系统",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58156",
+    "to": "58006",
+    "confidence": 0.8,
+    "reason": "数字图像处理需要信号与信息处理",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58156",
+    "to": "58163",
+    "confidence": 0.85,
+    "reason": "音视频信号处理需要信号与信息处理",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58163",
+    "to": "58140",
+    "confidence": 0.8,
+    "reason": "多媒体处理实践需要音视频信号处理",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58006",
+    "to": "58068",
+    "confidence": 0.82,
+    "reason": "机器视觉需要数字图像处理",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58068",
+    "confidence": 0.84,
+    "reason": "机器视觉需要机器学习",
+    "sourceIds": [
+      "cs189"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58162",
+    "confidence": 0.82,
+    "reason": "自然语言处理需要机器学习",
+    "sourceIds": [
+      "cs189",
+      "ossu"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58148",
+    "confidence": 0.93,
+    "reason": "强化学习需要机器学习",
+    "sourceIds": [
+      "cs285"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58134",
+    "confidence": 0.85,
+    "reason": "多模态数据挖掘需要机器学习",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58152",
+    "confidence": 0.82,
+    "reason": "数据挖掘实践需要机器学习",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58151",
+    "confidence": 0.88,
+    "reason": "深度学习实践需要机器学习",
+    "sourceIds": [
+      "cs189",
+      "ossu"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58149",
+    "confidence": 0.85,
+    "reason": "人工智能综合实践需要机器学习",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58074",
+    "confidence": 0.78,
+    "reason": "知识图谱需要机器学习",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58151",
+    "to": "58149",
+    "confidence": 0.8,
+    "reason": "人工智能综合实践需要深度学习实践",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58098",
+    "to": "58152",
+    "confidence": 0.82,
+    "reason": "数据仓库实践需要数据库",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58157",
+    "confidence": 0.75,
+    "reason": "信息检索需要机器学习",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58098",
+    "to": "58157",
+    "confidence": 0.78,
+    "reason": "信息检索需要数据库",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58101",
+    "to": "58153",
+    "confidence": 0.82,
+    "reason": "图形智能应用需要计算机图形学",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58142",
+    "to": "58153",
+    "confidence": 0.78,
+    "reason": "图形智能应用需要机器学习",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58101",
+    "to": "58071",
+    "confidence": 0.78,
+    "reason": "混合现实需要计算机图形学",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "63522",
+    "to": "63523",
+    "confidence": 0.98,
+    "reason": "高等数学 A1 → A2 顺序课程",
+    "sourceIds": [
+      "zstu-plan",
+      "ossu"
+    ]
+  },
+  {
+    "from": "63522",
+    "to": "63519",
+    "confidence": 0.9,
+    "reason": "概率论需要微积分基础",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "63564",
+    "to": "58142",
+    "confidence": 0.93,
+    "reason": "机器学习需要线性代数",
+    "sourceIds": [
+      "cs189"
+    ]
+  },
+  {
+    "from": "63519",
+    "to": "58142",
+    "confidence": 0.92,
+    "reason": "机器学习需要概率论",
+    "sourceIds": [
+      "cs189"
+    ]
+  },
+  {
+    "from": "63523",
+    "to": "58142",
+    "confidence": 0.85,
+    "reason": "机器学习需要多元微积分",
+    "sourceIds": [
+      "cs189"
+    ]
+  },
+  {
+    "from": "62647",
+    "to": "58142",
+    "confidence": 0.82,
+    "reason": "机器学习需要数据结构与编程基础",
+    "sourceIds": [
+      "cs189"
+    ]
+  },
+  {
+    "from": "63564",
+    "to": "58101",
+    "confidence": 0.85,
+    "reason": "计算机图形学需要线性代数",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "63523",
+    "to": "58059",
+    "confidence": 0.8,
+    "reason": "计算方法需要微积分基础",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "63564",
+    "to": "58059",
+    "confidence": 0.85,
+    "reason": "计算方法需要线性代数",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "63519",
+    "to": "58903",
+    "confidence": 0.92,
+    "reason": "随机过程基础需要概率论",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "00997",
+    "to": "00998",
+    "confidence": 0.95,
+    "reason": "劳动教育实践是劳动教育的实践环节",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "03509",
+    "to": "03510",
+    "confidence": 0.95,
+    "reason": "身体素质课 1 → 2 顺序课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07506",
+    "to": "07507",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07507",
+    "to": "07508",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07508",
+    "to": "07509",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07509",
+    "to": "07510",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07510",
+    "to": "07511",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07511",
+    "to": "07512",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "07512",
+    "to": "07513",
+    "confidence": 0.95,
+    "reason": "形势与政策同名分阶段课程",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "75005",
+    "to": "74523",
+    "confidence": 0.82,
+    "reason": "毛概需要马克思主义基本原理",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "74523",
+    "to": "74522",
+    "confidence": 0.85,
+    "reason": "习近平新时代中国特色社会主义思想概论需要毛概",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "74520",
+    "to": "74523",
+    "confidence": 0.78,
+    "reason": "毛概需要中国近现代史纲要",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "62725",
+    "to": "58016",
+    "confidence": 0.78,
+    "reason": "人工智能基础需要计算机类学科导论",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58016",
+    "to": "58142",
+    "confidence": 0.82,
+    "reason": "机器学习需要人工智能基础",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58058",
+    "to": "58142",
+    "confidence": 0.75,
+    "reason": "机器学习需要 Python 编程基础",
+    "sourceIds": [
+      "cs189"
+    ]
+  },
+  {
+    "from": "58089",
+    "to": "58133",
+    "confidence": 0.85,
+    "reason": "专业实习需要认知实习",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58133",
+    "to": "58042",
+    "confidence": 0.82,
+    "reason": "毕业设计需要专业实习",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58149",
+    "to": "58042",
+    "confidence": 0.82,
+    "reason": "毕业设计需要人工智能综合实践",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "04509",
+    "to": "04510",
+    "confidence": 0.8,
+    "reason": "就业指导需要生涯规划",
+    "sourceIds": [
+      "zstu-plan"
+    ]
+  },
+  {
+    "from": "58007",
+    "to": "58155",
+    "confidence": 0.78,
+    "reason": "物联网技术需要计算机网络",
+    "sourceIds": [
+      "ossu"
+    ]
+  },
+  {
+    "from": "63519",
+    "to": "58056",
+    "confidence": 0.78,
+    "reason": "操作系统需要概率论基础",
+    "sourceIds": [
+      "cs162"
+    ]
+  }
+]

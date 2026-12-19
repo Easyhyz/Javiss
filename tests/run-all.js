@@ -72,6 +72,46 @@ async function main() {
     process.exit(1);
   }
 
+  // 2.6 先修课程推荐单元测试（规则引擎，无需服务）
+  console.log('\n▶ [B3] 先修课程推荐单元测试\n');
+  const recUnit = runNode([path.join(ROOT, 'tests/recommend.js')]);
+  if (recUnit.status !== 0) {
+    console.error('\n先修课程推荐单元测试失败');
+    process.exit(1);
+  }
+
+  // 2.7 配色回归（浙江理工大学主色 #0558a5，无需服务）
+  console.log('\n▶ [B4] 配色回归（浙江理工大学主色）\n');
+  const palette = runNode([path.join(ROOT, 'tests/palette.js')]);
+  if (palette.status !== 0) {
+    console.error('\n配色回归失败');
+    process.exit(1);
+  }
+
+  // 2.8 深蓝主题 + 动态效果（含真实浏览器验证，自带独立服务）
+  if (!!chrome) {
+    console.log('\n▶ [B5] 深蓝主题与动态效果\n');
+    const theme = runNode([path.join(ROOT, 'tests/theme.js')]);
+    if (theme.status !== 0) {
+      console.error('\n深蓝主题/动态效果测试失败');
+      process.exitCode = 1;
+    }
+  } else {
+    console.log('  跳过：未找到浏览器（theme.js 的浏览器阶段需要 Chrome / Edge / Chromium）');
+  }
+
+  // 2.9 推荐课程在图谱上的标注（含真实浏览器验证，自带独立服务）
+  if (!!chrome) {
+    console.log('\n▶ [B6] 推荐课程在图谱上的体现\n');
+    const recGraph = runNode([path.join(ROOT, 'tests/rec-graph.js')]);
+    if (recGraph.status !== 0) {
+      console.error('\n推荐图谱标注测试失败');
+      process.exitCode = 1;
+    }
+  } else {
+    console.log('  跳过：未找到浏览器（rec-graph.js 需要 Chrome / Edge / Chromium）');
+  }
+
   // 3. 启动服务
   //    选课计划写到临时文件：测试会反复建/删计划，
   //    绝不能动用户真实的选择（infra/seed/mock/plans.json）。

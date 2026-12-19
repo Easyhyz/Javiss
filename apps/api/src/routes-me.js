@@ -22,6 +22,9 @@
  *   GET    /api/me/schedule               我的课表（原始 JSON）
  *   GET    /api/me/calendar/raw           我的校历（原始 JSON）
  *   GET    /api/me/plan                   我的培养方案图谱
+ *   GET    /api/me/state                  我的修读状态层（图谱着色用）
+ *   GET    /api/me/gap                    我的毕业缺口
+ *   GET    /api/me/recommendations        我的先修课程推荐（规则引擎，可解释）
  *   GET    /api/me/plans                  我的选课计划
  *   POST   /api/me/plans                  新建选课计划
  *   GET    /api/me/plans/:planId          单个计划
@@ -65,6 +68,81 @@ function meSummary(req) {
     },
     memoCount: ctx.memos.list().length,
     planCount: ctx.plans.listFor(req.user.username).length,
+  };
+}
+
+/** 我的修读状态层（与 /api/students/:id/state 同构，但数据来自我自己的 records.json） */
+function meState(req) {
+  const ctx = ctxOf(req);
+  const plan = ctx.plan();
+  const records = ctx.records();
+
+  const states = {};
+  for (const [cid, rec] of Object.entries(records)) {
+    const node = (plan.nodes || []).find((n) => n.id === cid);
+    if (!node) continue;
+    states[cid] = {
+      status: rec.status,
+      state: core.nodeState(node, rec),
+      score: rec.score ?? null,
+      gpa: rec.gpa ?? null,
+      semester: rec.semester ?? null,
+      retake: !!rec.retake,
+    };
+  }
+
+  return {
+    student: req.user,
+    planId: plan.planId,
+    asOf: new Date().toISOString(),
+    states,
+    summary: core.summarize(plan.nodes || [], records),
+    colors: core.STATE_COLORS,
+  };
+}
+
+/** 我的毕业缺口（与 /api/students/:id/gap 同构） */
+function meGap(req) {
+  const ctx = ctxOf(req);
+  const plan = ctx.plan();
+  const records = ctx.records();
+  const blocked = core.blockedByPrereq(plan.nodes || [], plan.edges || [], records);
+  return {
+    student: req.user,
+    planId: plan.planId,
+    gap: core.computeGap(plan, records, blocked),
+  };
+}
+
+/**
+ * 我的先修推荐。
+ *
+ * 输入：培养方案 + 我的修读记录 + 当前激活选课计划里已选的课 + 各选修组还差多少学分。
+ * 输出：可解释的推荐清单（每条带 reasons），不调用任何外部模型或接口。
+ */
+function meRecommendations(req, query) {
+  const ctx = ctxOf(req);
+  const plan = ctx.plan();
+  const records = ctx.records();
+  const uid = req.user.username;
+
+  const plans = ctx.plans.ensureDefault(uid);
+  const active = plans.find((p) => p.active) || plans[0] || { courseIds: [] };
+  const pickedIds = Array.isArray(active.courseIds) ? active.courseIds : [];
+
+  // 每个选修组"还差多少学分"：口径统一由 kg-core 提供，避免前端/服务端各算一套
+  const groupNeeds = core.evaluateGroupNeeds(plan, records, pickedIds);
+
+  const limit = parseInt(query.get('limit'), 10);
+  return {
+    student: req.user,
+    planId: plan.planId,
+    ...core.recommendCourses(plan, records, {
+      pickedIds,
+      groupNeeds,
+      limit: Number.isFinite(limit) ? limit : 8,
+    }),
+    disclaimer: '基于培养方案先修关系与修读记录的确定性规则推荐，非教务系统正式结论',
   };
 }
 
@@ -227,6 +305,21 @@ async function handle(req, res, pathname, query, method) {
     return sendJson(res, 200, { plan: ctx.plan() }, { 'Cache-Control': 'no-store' }), true;
   }
 
+  // ---------- 我的修读状态层 ----------
+  if (pathname === '/api/me/state' && method === 'GET') {
+    return sendJson(res, 200, meState(req), { 'Cache-Control': 'no-store' }), true;
+  }
+
+  // ---------- 我的毕业缺口 ----------
+  if (pathname === '/api/me/gap' && method === 'GET') {
+    return sendJson(res, 200, meGap(req), { 'Cache-Control': 'no-store' }), true;
+  }
+
+  // ---------- 我的先修课程推荐 ----------
+  if (pathname === '/api/me/recommendations' && method === 'GET') {
+    return sendJson(res, 200, meRecommendations(req, query), { 'Cache-Control': 'no-store' }), true;
+  }
+
   // ---------- 备忘录 ----------
   if (pathname === '/api/me/memos') {
     const ctx = ctxOf(req);
@@ -318,6 +411,82 @@ async function handle(req, res, pathname, query, method) {
       if (!r.ok) return sendError(res, 400, r.error, { code: r.code }), true;
       return sendJson(res, 200, { ok: true, ...r }, { 'Cache-Control': 'no-store' }), true;
     }
+    if (method === 'PATCH') {
+      let body = {};
+      try { body = await readJsonBody(req); }
+      catch (e) { return sendError(res, 400, e.message), true; }
+      // 与 /api/students/:id/plans/:id 保持完全一致的语义，
+      // 前端切换账号后只需要换 URL 前缀，不用改逻辑。
+      if (typeof body.name === 'string') {
+        const r = ctx.plans.rename(uid, planId, body.name);
+        if (!r.ok) return sendError(res, 400, r.error, { code: r.code }), true;
+        return sendJson(res, 200, { ok: true, plan: r.plan }, { 'Cache-Control': 'no-store' }), true;
+      }
+      if (body.active === true) {
+        const r = ctx.plans.activate(uid, planId);
+        if (!r.ok) return sendError(res, 404, r.error, { code: r.code }), true;
+        return sendJson(res, 200, { ok: true, plan: r.plan }, { 'Cache-Control': 'no-store' }), true;
+      }
+      if (Array.isArray(body.courseIds)) {
+        const r = ctx.plans.setCourses(uid, planId, body.courseIds);
+        if (!r.ok) return sendError(res, 400, r.error, { code: r.code }), true;
+        return sendJson(res, 200, {
+          ok: true,
+          plan: r.plan,
+          evaluation: core.evaluateSelection(ctx.plan(), r.plan.courseIds),
+        }, { 'Cache-Control': 'no-store' }), true;
+      }
+      return sendError(res, 400, '请求体需包含 name / active / courseIds 之一'), true;
+    }
+  }
+
+  // 单门课程预选/退选（带规则校验，与演示端点同口径）
+  m = pathname.match(/^\/api\/me\/plans\/([^/]+)\/courses$/);
+  if (m && method === 'POST') {
+    const ctx = ctxOf(req);
+    const planId = decodeURIComponent(m[1]);
+    const target = ctx.plans.getById(uid, planId);
+    if (!target) return sendError(res, 404, '未找到该计划'), true;
+
+    let body = {};
+    try { body = await readJsonBody(req); }
+    catch (e) { return sendError(res, 400, e.message), true; }
+    const plan = ctx.plan();
+
+    // 两种写法都支持：
+    //   { courseId, picked }  —— 单门课点选/退选（前端图上一个节点一次提交）
+    //   { courseIds: [...] }  —— 整份计划整体覆盖（批量脚本/导入用）
+    if (Array.isArray(body.courseIds)) {
+      const r = ctx.plans.setCourses(uid, planId, body.courseIds);
+      if (!r.ok) return sendError(res, 400, r.error, { code: r.code }), true;
+      return sendJson(res, 200, {
+        ok: true,
+        plan: r.plan,
+        evaluation: core.evaluateSelection(plan, r.plan.courseIds),
+      }, { 'Cache-Control': 'no-store' }), true;
+    }
+
+    const courseId = String(body.courseId || '').trim();
+    const picked = body.picked !== false;
+    if (!courseId) return sendError(res, 400, '缺少 courseId'), true;
+
+    if (picked) {
+      const check = core.canPick(plan, target.courseIds, courseId);
+      if (!check.ok) {
+        return sendError(res, check.code === 'ALREADY_PICKED' ? 409 : 400, check.reason, {
+          code: check.code,
+          conflicting: check.conflicting || null,
+        }), true;
+      }
+    }
+
+    const r = ctx.plans.toggleCourse(uid, planId, courseId, picked);
+    if (!r.ok) return sendError(res, 400, r.error, { code: r.code }), true;
+    return sendJson(res, 200, {
+      ok: true,
+      plan: r.plan,
+      evaluation: core.evaluateSelection(plan, r.plan.courseIds),
+    }, { 'Cache-Control': 'no-store' }), true;
   }
 
   m = pathname.match(/^\/api\/me\/plans\/([^/]+)\/(activate|name|courses|duplicate)$/);

@@ -1,0 +1,11 @@
+﻿const core=require('./packages/kg-core/src');
+const {MockProvider}=require('./packages/providers/src/mock/mock-provider');
+const base=require('./infra/seed/plan/zstu-2024-0809/extracted.fixed.json');
+const E=require('./tmp-ai-edges.json');
+const plan=JSON.parse(JSON.stringify(base));
+for(const e of E) plan.edges.push({from:e.from,to:e.to,type:'PREREQ',confidence:e.confidence,inferred:true,ai:true,reason:e.reason,sourceIds:e.sourceIds});
+const rec=MockProvider.getRecords('demo-freshman');
+const r=core.recommendCourses(plan,rec,{limit:50});
+console.log('candidates',r.meta.candidates);
+for(const it of r.items) console.log(it.semester,it.name,'score',it.score,'reasons',it.reasons.join('；'));
+console.log('blocked',r.blockedPreview.map(b=>b.name+'('+b.semester+')<-'+b.unmetPrereqs.join('/')).join(' ; '));

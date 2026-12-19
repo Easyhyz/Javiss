@@ -57,6 +57,16 @@
       error: null,      // 最近一次操作失败的原因
       hiddenCategories: new Set(), // 被隐藏的选修分类（点击图例切换）
     },
+
+    // 先修课程推荐（规则引擎，可解释）
+    rec: {
+      open: false,
+      data: null,
+      loading: false,
+      error: null,
+      // 是否在图谱上标出推荐（金色光环 + 跨学期路线 + 解锁连线）；图例里可切换
+      showOnGraph: true,
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -119,6 +129,15 @@
     ready: false, // 身份是否已经问过服务端
   };
 
+  // ---------- 演示学生 ↔ 登录账号 ----------
+  // #19：三个演示学生（新生 / 大三 / 预警）各自就是一个登录账号。
+  // 顶栏的"演示身份"下拉被删掉，当前看谁的数据由**登录态**决定：
+  //   已登录 → 自己的数据（/api/me/*）
+  //   未登录 → 大三在读的演示数据（/api/students/demo-junior/*）
+  // 这样"登录后看到自己的数据"和"没登录也能看演示"同时成立。
+  const DEMO_STUDENTS = ['demo-freshman', 'demo-junior', 'demo-warning'];
+  const DEFAULT_DEMO = 'demo-junior';
+
   function authMsg(el, text, kind) {
     const node = $(el);
     if (!node) return;
@@ -126,15 +145,21 @@
     node.className = 'auth-msg' + (kind ? ' ' + kind : '');
   }
 
-  /** 顶栏按钮：未登录显示"登录"，登录后显示"账号（角色）" */
+  /** 账号的展示名：演示学生优先显示画像名（大三在读），普通账号回退到账号名 */
+  function userLabel(u) {
+    if (!u) return '';
+    return u.displayName || u.username;
+  }
+
+  /** 顶栏按钮：未登录显示"登录"，登录后显示"身份（角色）" */
   function renderUserBtn() {
     const btn = $('userBtn');
     if (!btn) return;
     if (auth.user) {
       const role = auth.user.role === 'admin' ? '管理员' : '游客';
-      btn.textContent = `${auth.user.username}（${role}）`;
+      btn.textContent = `${userLabel(auth.user)}（${role}）`;
       btn.className = 'btn user-btn on' + (auth.isAdmin ? ' admin' : '');
-      btn.title = '账号与数据管理';
+      btn.title = `账号 ${auth.user.username} · 账号与数据管理`;
     } else {
       btn.textContent = '登录';
       btn.className = 'btn user-btn';
@@ -166,11 +191,20 @@
     if (!auth.user) return;
     $('authWho').innerHTML = '';
     const nameEl = document.createElement('strong');
-    nameEl.textContent = auth.user.username;
+    // 演示学生显示画像名（大三在读），普通账号显示账号名
+    nameEl.textContent = userLabel(auth.user);
+    if (auth.user.displayName) {
+      const acctEl = document.createElement('span');
+      acctEl.className = 'auth-acct';
+      acctEl.textContent = auth.user.username;
+      $('authWho').appendChild(nameEl);
+      $('authWho').appendChild(acctEl);
+    } else {
+      $('authWho').appendChild(nameEl);
+    }
     const roleEl = document.createElement('span');
     roleEl.className = 'auth-role' + (auth.isAdmin ? ' admin' : '');
     roleEl.textContent = auth.user.role === 'admin' ? '管理员' : '游客';
-    $('authWho').appendChild(nameEl);
     $('authWho').appendChild(roleEl);
 
     // 数据现状：以服务端为准，避免前端自己猜
@@ -326,6 +360,9 @@
     $('authSubmit').textContent = isReg ? '注册并登录' : '登录';
     $('authPass2Field').hidden = !isReg;
     $('authPass').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+    // 演示学生快捷登录只在登录模式显示；注册模式下一律不出现（避免误以为"注册成演示账号"）
+    const demoBox = $('demoLogin');
+    if (demoBox) demoBox.hidden = isReg;
     $('authFoot').innerHTML = isReg
       ? '新账号为<strong>游客</strong>：课表、备忘录、培养方案初始为空，' +
         '校历为学校默认校历，可自行上传转换。<br>' +
@@ -336,14 +373,8 @@
     if (isReg) $('authPass2').value = '';
   }
 
-  /** 登录 */
-  async function doLogin() {
-    const username = ($('authUser').value || '').trim();
-    const password = $('authPass').value || '';
-    if (!username || !password) {
-      authMsg('authMsg', '账号和密码都不能为空', 'err');
-      return;
-    }
+  /** 真正提交登录（供表单与演示学生快捷登录共用） */
+  async function loginAs(username, password) {
     authMsg('authMsg', '登录中…');
     try {
       await apiSend('/api/login', 'POST', { username, password });
@@ -353,9 +384,24 @@
       $('authLogin').hidden = true;
       $('authAccount').hidden = false;
       await renderAccount();
+      // 登录后看的是"这个学生自己的数据"，图谱着色 / 缺口 / 计划 / 推荐都要重取
+      await reloadStudentData();
+      return true;
     } catch (err) {
       authMsg('authMsg', err.message, 'err');
+      return false;
     }
+  }
+
+  /** 登录 */
+  async function doLogin() {
+    const username = ($('authUser').value || '').trim();
+    const password = $('authPass').value || '';
+    if (!username || !password) {
+      authMsg('authMsg', '账号和密码都不能为空', 'err');
+      return;
+    }
+    await loginAs(username, password);
   }
 
   /** 注册（成功后自动登录） */
@@ -381,6 +427,8 @@
       $('authAccount').hidden = false;
       await renderAccount();
       authMsg('authConvertMsg', '注册成功，已自动登录。可在此上传自己的校历与课表。', 'ok');
+      // 新账号是空白画像（无成绩/无计划），图谱与推荐要跟着换成"我自己"的
+      await reloadStudentData();
     } catch (err) {
       authMsg('authMsg', err.message, 'err');
     }
@@ -402,6 +450,8 @@
     renderUserBtn();
     closeAuth();
     await reclaimCalendar();
+    // 回到未登录 → 图谱回到演示学生（大三在读）那份数据
+    await reloadStudentData();
   }
 
   /** 把校历/课表 JSON 交给转换 API 并写入自己 */
@@ -474,6 +524,18 @@
       $(id).addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submitAuth(); });
     }
     setAuthMode('login');
+    // 演示学生快捷登录：点一下，账号=密码，直接进这个学生的数据
+    const demoBox = $('demoLogin');
+    if (demoBox) {
+      for (const b of demoBox.querySelectorAll('.demo-login-btn')) {
+        b.addEventListener('click', async () => {
+          const acct = b.dataset.account;
+          if (!acct) return;
+          authMsg('authMsg', '登录中…');
+          await loginAs(acct, acct);
+        });
+      }
+    }
     $('authLogout').addEventListener('click', doLogout);
     $('authChangeCal').addEventListener('click', () => convertAndSave('calendar'));
     $('authChangeSched').addEventListener('click', () => convertAndSave('schedule'));
@@ -506,6 +568,9 @@
 
       const [graph, studentsResp] = await Promise.all([
         api(`/api/plans/zstu-2024-0809/graph?v=${encodeURIComponent(buildId())}`),
+        // 演示身份列表仍然要取：未登录时页面展示的就是"大三在读"的演示数据，
+        // 登录界面上的三个演示学生也是从同一份数据里来的（id 一致）。
+        // 后端 /api/students 保持不变，方便旧脚本与截图工具继续使用。
         api('/api/students'),
       ]);
       state.graph = graph;
@@ -524,21 +589,11 @@
         if (app) app.insertBefore(warn, app.firstChild);
       }
 
-      // 填充身份选择器
-      const sel = $('studentSelect');
-      sel.innerHTML = '';
-      for (const s of state.students) {
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        opt.textContent = `${s.label}（${s.subtitle}）`;
-        sel.appendChild(opt);
-      }
-      // 默认选"大三在读"，最典型的使用者画像
-      const defaultId =
-        (state.students.find((s) => s.id === 'demo-junior') || state.students[0]).id;
-      sel.value = defaultId;
-
-      sel.addEventListener('change', () => loadStudent(sel.value));
+      $('recToggle').addEventListener('click', toggleRecPanel);
+      $('recClose').addEventListener('click', () => {
+        state.rec.open = false;
+        renderRecPanel();
+      });
       $('toggleLabels').addEventListener('click', toggleLabels);
       $('toggleEdges').addEventListener('click', toggleInferred);
       $('resetView').addEventListener('click', resetView);
@@ -579,7 +634,10 @@
       // 所以这里并行发起、单独捕获，不放进上面的 Promise.all。
       initIsland();
 
-      await loadStudent(defaultId);
+      // #19：不再有"切换演示身份"下拉 —— 看谁的数据由登录态决定。
+      //   未登录 → 大三在读（demo-junior）演示数据
+      //   已登录 → 自己的数据（/api/me/*）
+      await reloadStudentData();
     } catch (err) {
       $('loading').textContent = '加载失败：' + err.message;
       console.error(err);
@@ -588,26 +646,51 @@
     }
   }
 
-  // ---------- 加载某个学生 ----------
-  async function loadStudent(studentId) {
-    state.currentStudent = studentId;
+  /**
+   * 当前用于取数/写计划的标识。
+   *   已登录 → 账号名（数据来自 /api/me/*，服务端按会话识别"我"）
+   *   未登录 → 演示身份 id（默认大三在读，数据来自 /api/students/<id>/*）
+   * 两套响应字段结构一致，所以下游渲染代码不用分叉。
+   */
+  function currentStudentId() {
+    return auth.user ? auth.user.username : DEFAULT_DEMO;
+  }
+
+  /** 按登录态重取：状态层 + 缺口 + 计划 + 推荐，并重绘 */
+  async function reloadStudentData() {
     showLoading(true);
     try {
-      const [stateResp, gapResp] = await Promise.all([
-        api(`/api/students/${encodeURIComponent(studentId)}/state`),
-        api(`/api/students/${encodeURIComponent(studentId)}/gap`),
-      ]);
+      const sid = currentStudentId();
+      state.currentStudent = sid;
+
+      const stateResp = auth.user
+        ? await api('/api/me/state')
+        : await api(`/api/students/${encodeURIComponent(sid)}/state`);
+      const gapResp = auth.user
+        ? await api('/api/me/gap')
+        : await api(`/api/students/${encodeURIComponent(sid)}/gap`);
+
       state.stateLayer = stateResp;
       state.gap = gapResp.gap;
       state.colors = stateResp.colors;
 
-      // 选课计划与身份绑定：切身份要换成该学生的计划
-      await loadPlans(studentId);
+      // 数据来源角标：
+      //   未登录 / 演示学生账号 → 模拟数据，保留"演示数据"角标（诚实标注）
+      //   自助注册的普通账号   → 是学生自己录的数据，不再打"演示"标签
+      const badge = $('demoBadge');
+      if (badge) {
+        const isDemoData = !auth.user || !!auth.user.studentId;
+        badge.hidden = !isDemoData;
+        badge.textContent = '演示数据';
+      }
+
+      await loadPlans(sid);
 
       renderSummary();
       renderLegend();
       render();
       renderGap();
+      await loadRecommendations();
     } catch (err) {
       console.error(err);
     } finally {
@@ -670,25 +753,84 @@
     }
   }
 
+  /**
+   * 数字滚动：把统计值从"上一次显示的值"平滑过渡到新值。
+   *
+   * 为什么要动：一次性跳变会让人看不出"数字变了"，滚动能把变化方向
+   * （涨了/掉了）表达出来。用 rAF 而不是 setInterval，掉帧时也不漂移。
+   *
+   * 注意：最终值一定会在结束时写回，即使动画被打断/系统开启"减少动态效果"，
+   * 也不会停在中间数字上（测试依赖最终文本）。
+   */
+  function animateNumber(el, to, opts = {}) {
+    if (!el) return;
+    const suffix = opts.suffix || '';
+    const decimals = opts.decimals || 0;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const from = Number(el.dataset.numValue);
+    const target = Number(to);
+
+    if (!Number.isFinite(target) || reduce) {
+      el.textContent = (Number.isFinite(target) ? target.toFixed(decimals) : String(to)) + suffix;
+      el.dataset.numValue = Number.isFinite(target) ? String(target) : '';
+      return;
+    }
+
+    // 首次渲染（还没有旧值）也从 0 滚上来 —— 用户要的"完成度动起来"
+    const startFrom = Number.isFinite(from) ? from : 0;
+    el.dataset.numValue = String(target);
+    if (startFrom === target) {
+      el.textContent = target.toFixed(decimals) + suffix;
+      return;
+    }
+    bump(el);
+
+    const start = performance.now();
+    const dur = 480;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      // easeOutCubic：先快后慢，数字停下来时更"稳"
+      const eased = 1 - Math.pow(1 - t, 3);
+      const v = startFrom + (target - startFrom) * eased;
+      el.textContent = v.toFixed(decimals) + suffix;
+      if (t < 1) requestAnimationFrame(tick);
+      else el.textContent = target.toFixed(decimals) + suffix;
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /** 数字变化的轻微弹一下（不改变文本，只做视觉强调） */
+  function bump(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove('bump');
+    // 强制重排后再加类，连续变化时动画才会重新触发
+    void el.offsetWidth;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 520);
+  }
+
   function renderSummary() {
     const g = state.gap;
     if (!g) return;
 
-    $('summaryPercent').textContent = g.percent + '%';
-    $('earnedCredits').textContent = g.earnedTotal;
-    $('requiredCredits').textContent = g.requiredTotal;
-    $('failedCount').textContent = g.atRisk.filter((x) => x.kind === 'failed').length;
-    $('gpaValue').textContent =
-      state.stateLayer && state.stateLayer.summary.gpa != null
-        ? state.stateLayer.summary.gpa.toFixed(2)
-        : '--';
+    const showGpa = state.stateLayer && state.stateLayer.summary.gpa != null;
+    animateNumber($('summaryPercent'), g.percent, { suffix: '%' });
+    animateNumber($('earnedCredits'), g.earnedTotal, { decimals: Number.isInteger(g.earnedTotal) ? 0 : 2 });
+    animateNumber($('requiredCredits'), g.requiredTotal, { decimals: Number.isInteger(g.requiredTotal) ? 0 : 2 });
+    animateNumber($('failedCount'), g.atRisk.filter((x) => x.kind === 'failed').length);
+    if (showGpa) {
+      animateNumber($('gpaValue'), state.stateLayer.summary.gpa, { decimals: 2 });
+    } else {
+      $('gpaValue').textContent = '--';
+      $('gpaValue').dataset.numValue = '';
+    }
 
     // 进度环：周长 2πr = 2π*52 ≈ 326.7
     const C = 2 * Math.PI * 52;
     const ring = $('ringFg');
     ring.style.strokeDasharray = C;
     ring.style.strokeDashoffset = C * (1 - Math.min(1, g.percent / 100));
-    ring.style.stroke = g.percent >= 80 ? '#059669' : g.percent >= 50 ? '#4F46E5' : '#F59E0B';
+    ring.style.stroke = g.percent >= 80 ? '#22d3a8' : g.percent >= 50 ? '#3d9bdd' : '#fbbf24';
 
     // 模块进度条（必修口径）
     const wrap = $('moduleBars');
@@ -699,13 +841,14 @@
       const div = document.createElement('div');
       div.className = 'mod-bar';
       div.title = `${m.module}\n必修 ${m.earned}/${m.required} 学分（${m.percent}%）\n共 ${m.courseCount} 门课`;
+      const pct = Math.min(100, m.percent);
       div.innerHTML = `
         <div class="mod-bar-top">
           <span class="mod-name">${esc(m.module)}</span>
           <span>${m.earned} / ${m.required}</span>
         </div>
         <div class="bar-track">
-          <div class="bar-fill" style="width:${Math.min(100, m.percent)}%;background:${color}"></div>
+          <div class="bar-fill grow" style="--w:${pct}%;width:${pct}%;background:${color}"></div>
         </div>`;
       wrap.appendChild(div);
     }
@@ -720,7 +863,7 @@
           <span class="mod-name">课程组要求</span>
           <span>约 ${g.requirementCredits} 学分</span>
         </div>
-        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#CBD5E1"></div></div>`;
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#2b628e"></div></div>`;
       wrap.appendChild(note);
     }
 
@@ -748,12 +891,218 @@
       });
       legend.appendChild(item);
     }
+    // #22：推荐层开关（默认开）。金色路线 = 按学期串联的推荐课程，与状态色不冲突。
+    const recItem = document.createElement('div');
+    recItem.className = 'legend-item rec-legend' + (state.rec.showOnGraph ? '' : ' off');
+    recItem.dataset.legend = 'rec';
+    recItem.title = '按学期串联推荐课程（金色路线）；关闭后隐藏推荐课程标记';
+    recItem.innerHTML =
+      `<span class="legend-rec-route"><span class="legend-rec-line"></span>` +
+      `<span class="legend-rec-ring"></span></span>推荐路线`;
+    recItem.addEventListener('click', () => {
+      state.rec.showOnGraph = !state.rec.showOnGraph;
+      renderLegend();
+      render();
+    });
+    legend.appendChild(recItem);
+
     // 附加操作
     const gapItem = document.createElement('div');
     gapItem.className = 'legend-item';
-    gapItem.innerHTML = `<span class="legend-dot" style="background:#4F46E5"></span>查看缺口清单`;
+    gapItem.innerHTML = `<span class="legend-dot" style="background:#0558A5"></span>查看缺口清单`;
     gapItem.addEventListener('click', () => ($('gapPanel').hidden = false));
     legend.appendChild(gapItem);
+  }
+
+  // ---------- 推荐课程在图谱上的标注 ----------
+  // #22：按用户反馈去掉序号（原本右上角的金色"第 N 名"徽标、图例里的数字），
+  // 改为把推荐课程按学期串成一条金色「修读路线」：
+  //   · 只连接不同学期的推荐课，箭头指向更晚的学期；
+  //   · 同一学期有多门推荐课时，取一门非选修课作为该学期的路线锚点
+  //     （选修课在下方聚类区，连过去会横穿全图），其余推荐课仍用金色光环标记；
+  //   · 路线是"推荐顺序 + 学期先后"的建议，不是教务层面的硬性先修关系。
+  //
+  // 路线由前端按当前学生动态计算：推荐是"按人变化"的，写不进服务端的静态图。
+  // 避让策略与标签同思路 —— 生成若干候选弧线（横向、左右弓形、上下绕行、
+  // 学期分隔线旁的竖向通道），按"碰撞采样点 → 曲线长度"选最干净的一条。
+  let recRouteCache = { graph: null, ids: '', routes: [] };
+
+  /** 当前推荐列表（未加载/被关掉时返回空数组） */
+  function recommendationItems() {
+    if (!state.rec.showOnGraph) return [];
+    const data = state.rec.data;
+    return data && Array.isArray(data.items) ? data.items : [];
+  }
+
+  /** 某门课的推荐条目，没有则返回 null（不再暴露名次） */
+  function recommendationFor(courseId) {
+    const data = state.rec.data;
+    const items = data && Array.isArray(data.items) ? data.items : [];
+    return items.find((it) => String(it.courseId) === String(courseId)) || null;
+  }
+
+  /** 每学期选一门推荐课作为路线锚点，返回按学期升序的节点数组 */
+  function recRouteAnchors(g, recItems) {
+    const byId = new Map((g.nodes || []).map((n) => [String(n.id), n]));
+    const groups = new Map();
+    recItems.forEach((it, idx) => {
+      const n = byId.get(String(it.courseId));
+      if (!n || n.kind !== 'course' || !n.semester) return;
+      if (!groups.has(n.semester)) groups.set(n.semester, []);
+      groups.get(n.semester).push({ n, idx });
+    });
+    const isElective = (n) =>
+      n.nature === '选修课' || n.nature === '限选课' ||
+      n.nature === '实践选修' || !!n.clusterId;
+    return Array.from(groups.keys())
+      .sort((a, b) => a - b)
+      .map((sem) => {
+        const list = groups.get(sem).slice().sort((a, b) => a.idx - b.idx);
+        // 先找面板里靠前的非选修课；整学期都是选修课时退回第一门（不丢路线）
+        return (list.find((e) => !isElective(e.n)) || list[0]).n;
+      });
+  }
+
+  /** 把起点/终点从节点圆心收到圆周外一点，避免线压在节点圆上 */
+  function trimRecRoute(a, b, c1, c2) {
+    function dir(x, y) {
+      const len = Math.hypot(x, y);
+      return len < 0.001 ? { x: 0, y: -1 } : { x: x / len, y: y / len };
+    }
+    const d0 = dir(c1.x - a.x, c1.y - a.y);
+    const d1 = dir(b.x - c2.x, b.y - c2.y);
+    return {
+      sx: a.x + d0.x * ((a.r || 8) + 4),
+      sy: a.y + d0.y * ((a.r || 8) + 4),
+      ex: b.x - d1.x * ((b.r || 8) + 4),
+      ey: b.y - d1.y * ((b.r || 8) + 4),
+    };
+  }
+
+  /** 候选路线控制点：横向、左右弓形、上下绕行、竖向通道、画布上下走廊 */
+  function recRouteCandidates(a, b, width) {
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const out = [];
+    const add = (name, c1x, c1y, c2x, c2y) =>
+      out.push({ name, c1: { x: c1x, y: c1y }, c2: { x: c2x, y: c2y } });
+
+    add('horizontal', mx, a.y, mx, b.y);
+    for (const off of [18, 30, 45, 65, 90, 125, 170, 230, 310, 420]) {
+      add('bow+' + off, mx + nx * off, my + ny * off, mx + nx * off, my + ny * off);
+      add('bow-' + off, mx - nx * off, my - ny * off, mx - nx * off, my - ny * off);
+    }
+    const top = Math.min(a.y, b.y);
+    const bot = Math.max(a.y, b.y);
+    for (const d of [30, 50, 80, 115, 155, 200, 260, 340, 430]) {
+      add('up' + d, a.x, top - d, b.x, top - d);
+      add('dn' + d, a.x, bot + d, b.x, bot + d);
+    }
+    for (let x = 20; x <= width - 20; x += 20) {
+      add('viaX' + x, x, a.y, x, b.y);
+    }
+    add('corridorTop', a.x, 32, b.x, 32);
+    add('corridorBottom', a.x, 930, b.x, 930);
+    return out;
+  }
+
+  /**
+   * 计算推荐路线（只连不同学期）。返回 [{ from, to, d, ... }]。
+   * 结果按 (图层实例, 推荐 id 序列) 缓存；推荐/学生/图谱不变时无需重算。
+   */
+  function computeRecRoutes(g, recItems) {
+    if (!g || !recItems.length) return [];
+    const ids = recItems.map((it) => String(it.courseId)).join(',');
+    if (recRouteCache.graph === g && recRouteCache.ids === ids) {
+      return recRouteCache.routes;
+    }
+    const anchors = recRouteAnchors(g, recItems);
+    const routes = [];
+    if (anchors.length >= 2) {
+      const width = g.canvas.width;
+      const height = g.canvas.height;
+      const nodes = g.nodes || [];
+      const circles = nodes.map((n) => ({
+        id: String(n.id), x: n.x, y: n.y, r2: ((n.r || 8) + 2.5) ** 2,
+      }));
+      const labelBoxes = [];
+      for (const n of nodes) {
+        if (!n.label) continue;
+        const l = n.label;
+        const w = String(l.text || '').length * 9.6 + 4;
+        const x1 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
+        labelBoxes.push({ x1: x1 - 2, y1: l.y - 8, x2: x1 + w + 2, y2: l.y + 8 });
+      }
+      const catBoxes = (g.categories || []).map((c) => {
+        const short = c.short || c.name || c.group || '';
+        const w = Math.max(56, short.length * 12 + 20);
+        return { x1: c.x - w / 2 - 2, y1: c.y - 15, x2: c.x + w / 2 + 2, y2: c.y + 38 };
+      });
+      // skip 里是路线两端的课程：线本就从它们出发/抵达，不该被它们自己挡住
+      const blocked = (x, y, skip) => {
+        if (x < 6 || y < 6 || x > width - 6 || y > height - 6) return true;
+        for (const n of circles) {
+          if (skip.has(n.id)) continue;
+          const dx = n.x - x;
+          const dy = n.y - y;
+          if (dx * dx + dy * dy < n.r2) return true;
+        }
+        for (const box of labelBoxes) {
+          if (x > box.x1 && x < box.x2 && y > box.y1 && y < box.y2) return true;
+        }
+        for (const box of catBoxes) {
+          if (x > box.x1 && x < box.x2 && y > box.y1 && y < box.y2) return true;
+        }
+        return false;
+      };
+
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const a = anchors[i];
+        const b = anchors[i + 1];
+        if (String(a.id) === String(b.id) || a.semester === b.semester) continue;
+        const skip = new Set([String(a.id), String(b.id)]);
+        let best = null;
+        for (const c of recRouteCandidates(a, b, width)) {
+          const t = trimRecRoute(a, b, c.c1, c.c2);
+          const steps = Math.max(8, Math.ceil(Math.hypot(t.ex - t.sx, t.ey - t.sy) / 4));
+          let hits = 0;
+          for (let k = 1; k < steps; k++) {
+            const u = k / steps;
+            const v = 1 - u;
+            const x = v * v * v * t.sx + 3 * v * v * u * c.c1.x +
+              3 * v * u * u * c.c2.x + u * u * u * t.ex;
+            const y = v * v * v * t.sy + 3 * v * v * u * c.c1.y +
+              3 * v * u * u * c.c2.y + u * u * u * t.ey;
+            if (blocked(x, y, skip)) hits++;
+          }
+          const length =
+            Math.hypot(c.c1.x - t.sx, c.c1.y - t.sy) +
+            Math.hypot(c.c2.x - c.c1.x, c.c2.y - c.c1.y) +
+            Math.hypot(t.ex - c.c2.x, t.ey - c.c2.y);
+          if (!best || hits < best.hits ||
+            (hits === best.hits && length < best.length)) {
+            best = { ...c, ...t, hits, length };
+          }
+        }
+        if (!best) continue;
+        routes.push({
+          from: a,
+          to: b,
+          d: `M ${best.sx.toFixed(1)} ${best.sy.toFixed(1)} ` +
+            `C ${best.c1.x.toFixed(1)} ${best.c1.y.toFixed(1)}, ` +
+            `${best.c2.x.toFixed(1)} ${best.c2.y.toFixed(1)}, ` +
+            `${best.ex.toFixed(1)} ${best.ey.toFixed(1)}`,
+          hits: best.hits,
+        });
+      }
+    }
+    recRouteCache = { graph: g, ids, routes };
+    return routes;
   }
 
   // ---------- 主体渲染 ----------
@@ -765,6 +1114,11 @@
 
     const W = g.canvas.width;
     const H = g.canvas.height;
+    // 推荐层：本帧要标哪些课（图例关闭时不画）
+    const recItems = recommendationItems();
+    const recSet = new Set(recItems.map((it) => String(it.courseId)));
+    // #22：推荐课按学期串成金色路线（只连不同学期；不再画序号徽标）
+    const recRoutes = computeRecRoutes(g, recItems);
     // viewBox 永远保持逻辑尺寸，只改 width/height 做缩放：
     // 节点坐标、标签位置、连线全都按逻辑单位写，缩放时无需重算。
     const z = state.zoom.value;
@@ -778,7 +1132,11 @@
     defs.innerHTML = `
       <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
               markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-        <path d="M 0 0 L 10 5 L 0 10 z" fill="#CBD5E1"/>
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#3a6d99"/>
+      </marker>
+      <marker id="arrowRec" viewBox="0 0 10 10" refX="9" refY="5"
+              markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/>
       </marker>`;
     svg.appendChild(defs);
 
@@ -872,10 +1230,12 @@
       // 贝塞尔曲线，控制点带一点弧度避免直线重叠
       const mx = (a.x + b.x) / 2;
       const d = `M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`;
+      // #21：推荐课程 → 它解锁的后续课，用金色虚线单独强调（复用已有先修边，不额外画重叠线）
+      const unlockOfRec = recSet.has(String(e.from));
       const path = svgEl('path', {
         d,
-        class: 'edge' + (e.inferred ? ' inferred' : ''),
-        'marker-end': 'url(#arrow)',
+        class: 'edge' + (e.inferred ? ' inferred' : '') + (unlockOfRec ? ' rec-unlock' : ''),
+        'marker-end': unlockOfRec ? 'url(#arrowRec)' : 'url(#arrow)',
       });
       path.dataset.from = e.from;
       path.dataset.to = e.to;
@@ -883,6 +1243,26 @@
       edgesG.appendChild(path);
     }
     svg.appendChild(edgesG);
+
+    // 4.5 推荐路线（#22）：把不同学期的推荐课按学期先后串起来。
+    // 单独一层，不混进先修边（`.edge`）里：它不是培养方案里的事实先修关系，
+    // 而是"按推荐顺序 + 学期先后"给出的修读建议。
+    if (recRoutes.length) {
+      const routesG = svgEl('g', { class: 'rec-routes' });
+      for (const r of recRoutes) {
+        const path = svgEl('path', {
+          d: r.d,
+          class: 'rec-route',
+          'marker-end': 'url(#arrowRec)',
+        });
+        path.dataset.from = r.from.id;
+        path.dataset.to = r.to.id;
+        path.dataset.fromSemester = String(r.from.semester || '');
+        path.dataset.toSemester = String(r.to.semester || '');
+        routesG.appendChild(path);
+      }
+      svg.appendChild(routesG);
+    }
 
     // 5.5 选修类别簇的放射连线（中心 → 各门课）
     // 这是"同类课形成图结构"的关键：把散点连成以类别为中心的星形图。
@@ -925,6 +1305,11 @@
         transform: `translate(${n.x},${n.y})`,
       });
       grp.dataset.state = st;
+      // #22：被推荐的课程在图谱上要有明显标记（金色光环 + 光晕；不再有序号徽标）
+      const recInfo = recSet.has(String(n.id)) ? recommendationFor(n.id) : null;
+      if (recInfo) {
+        grp.classList.add('rec-node');
+      }
 
       if (n.kind === 'requirement') {
         // 课程组节点：六边形，与具体课程区分
@@ -937,7 +1322,7 @@
         grp.appendChild(
           svgEl('polygon', {
             points: pts.join(' '),
-            fill: '#F8FAFC',
+            fill: '#0c3a61',
             stroke: n.moduleColor || '#94A3B8',
             'stroke-width': 1.6,
             class: 'req-shape',
@@ -954,7 +1339,7 @@
         const isPicked = pickedSet.has(n.id);
         if (elect) {
           const grpInfo = elect.group || {};
-          const ringColor = grpInfo.color || '#A78BFA';
+          const ringColor = grpInfo.color || '#0558A5';
           const ringStyle = grpInfo.ringStyle || 'dashed';
 
           grp.classList.add('pickable');
@@ -993,6 +1378,17 @@
             class: 'node-circle',
           })
         );
+        // #22：推荐课外面套一圈金色光环（虚线），一眼能认出"这是推荐的"。
+        // 可选修课（同心圆）已经有分类环了，再叠一圈金环会读不出来 ——
+        // 这类课靠金色光晕 + 学期路线标记，不额外加环。
+        if (recInfo && !elect) {
+          grp.appendChild(
+            svgEl('circle', {
+              r: (n.r || 8) + 3.2,
+              class: 'rec-halo',
+            })
+          );
+        }
         // 状态图标（非颜色冗余编码，照顾色弱）
         if (c.icon) {
           const ic = svgEl('text', { y: 3.5, class: 'node-icon', fill: c.text });
@@ -1064,7 +1460,7 @@
           width,
           height: heights,
           rx: heights / 2,
-          fill: '#FFFFFF',
+          fill: '#0e3d69',
           stroke: cat.color,
           'stroke-width': 2,
           class: 'cat-center-box',
@@ -1076,7 +1472,7 @@
         y: 4,
         'text-anchor': 'middle',
         class: 'cat-center-text',
-        fill: '#1E293B',
+        fill: '#dcecfa',
       });
       txt.textContent = short;
       grp.appendChild(txt);
@@ -1137,6 +1533,9 @@
       }
       svg.appendChild(labelsG);
     }
+
+    // #22：序号徽标层已移除（用户要求"不要数字"）。推荐层现在由
+    // 金色光环 + 学期路线表达，不再在节点旁画"第 N 名"。
 
     applyHighlight();
   }
@@ -1507,12 +1906,17 @@
       svg.querySelectorAll('.edge').forEach((el) => el.classList.remove('hl', 'dim'));
       svg.querySelectorAll('.node-label').forEach((el) => el.classList.remove('dim', 'hl'));
       svg.querySelectorAll('.label-leader').forEach((el) => el.classList.remove('dim'));
+      svg.querySelectorAll('.rec-route').forEach((el) => el.classList.remove('dim', 'hl'));
       return;
     }
 
-    // 收集相关节点：自身 + 直接先修 + 直接后继
+    // 收集相关节点：自身 + 直接先修 + 直接后继 + 推荐路线两端
     const related = new Set([sel]);
     svg.querySelectorAll('.edge').forEach((el) => {
+      if (el.dataset.from === sel) related.add(el.dataset.to);
+      if (el.dataset.to === sel) related.add(el.dataset.from);
+    });
+    svg.querySelectorAll('.rec-route').forEach((el) => {
       if (el.dataset.from === sel) related.add(el.dataset.to);
       if (el.dataset.to === sel) related.add(el.dataset.from);
     });
@@ -1523,6 +1927,11 @@
       el.classList.toggle('hl', id === sel);
     });
     svg.querySelectorAll('.edge').forEach((el) => {
+      const on = el.dataset.from === sel || el.dataset.to === sel;
+      el.classList.toggle('hl', on);
+      el.classList.toggle('dim', !on);
+    });
+    svg.querySelectorAll('.rec-route').forEach((el) => {
       const on = el.dataset.from === sel || el.dataset.to === sel;
       el.classList.toggle('hl', on);
       el.classList.toggle('dim', !on);
@@ -1573,6 +1982,14 @@
       s.style.background = stColor.fill;
       s.style.color = stColor.text;
       s.textContent = stColor.label;
+      meta.appendChild(s);
+    }
+    // #22：这门课在推荐清单里的话，详情里只标"推荐课程"，不显示名次
+    const recInfo = recommendationFor(node.id);
+    if (recInfo) {
+      const s = document.createElement('span');
+      s.className = 'chip rec-chip';
+      s.textContent = '推荐课程';
       meta.appendChild(s);
     }
 
@@ -1636,7 +2053,7 @@
     if (!rec && node.kind === 'course') {
       body.insertAdjacentHTML(
         'beforeend',
-        `<div style="margin-top:10px;color:#64748B;font-size:12px">尚未修读</div>`
+        `<div style="margin-top:10px;color:#9dbfdd;font-size:12px">尚未修读</div>`
       );
     }
   }
@@ -1733,10 +2150,20 @@
     return list.find((p) => p.id === state.plan.activeId) || list[0] || null;
   }
 
-  /** 加载某学生的计划列表（切身份时调用） */
+  /**
+   * 选课计划接口前缀。
+   * 已登录 → /api/me/plans（服务端按会话识别"我"，绝不接受 URL 里的用户名）
+   * 未登录 → /api/students/<演示身份>/plans（保持原有演示行为）
+   */
+  function planApiBase(studentId) {
+    if (auth.user) return '/api/me/plans';
+    return `/api/students/${encodeURIComponent(studentId || state.currentStudent)}/plans`;
+  }
+
+  /** 加载计划列表（登录态变化时调用） */
   async function loadPlans(studentId) {
     try {
-      const resp = await api(`/api/students/${encodeURIComponent(studentId)}/plans`);
+      const resp = await api(planApiBase(studentId));
       state.plan.plans = resp.plans || [];
       state.plan.maxPlans = resp.maxPlans || 3;
       state.plan.activeId = resp.activeId;
@@ -1745,6 +2172,14 @@
       console.error('[plan] 加载失败', err);
       state.plan.error = err.message;
     }
+  }
+
+  /** 单个计划的写接口 URL（登录/未登录两套前缀，后缀一致） */
+  function planWriteUrl(planId, suffix) {
+    const base = auth.user
+      ? '/api/me/plans'
+      : `/api/students/${encodeURIComponent(state.currentStudent)}/plans`;
+    return `${base}/${encodeURIComponent(planId)}${suffix || ''}`;
   }
 
   /** 加载选修规则元数据（只加载一次） */
@@ -1866,7 +2301,7 @@
     state.plan.busy = true;
     try {
       const r = await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(plan.id)}/courses`,
+        planWriteUrl(plan.id, '/courses'),
         'POST',
         { courseId: node.id, picked: !picked }
       );
@@ -1878,6 +2313,8 @@
 
       render();
       renderPlanPanel();
+      // 预选/退选会改变"还差哪些课"，推荐清单必须跟着重算
+      loadRecommendations();
       toast(
         picked ? `已取消「${node.name}」` : `已加入「${node.name}」`,
         'ok'
@@ -2019,7 +2456,7 @@
       const ids = active ? active.courseIds || [] : [];
       if (!ids.length) {
         pickedBox.innerHTML =
-          '<div class="picked-empty">还没选课。在图上点击紫色虚线圈的选修课即可预选。</div>';
+          '<div class="picked-empty">还没选课。在图上点击带彩色虚线圈的选修课即可预选。</div>';
       } else {
         // 按学期排序，和实际排课的节奏一致
         const nodes = ids
@@ -2077,7 +2514,7 @@
     let bar = '';
     if (!r.needsManual && r.minCredits > 0) {
       const pct = Math.min(100, Math.round(((r.credits || 0) / r.minCredits) * 100));
-      bar = `<div class="req-bar"><i style="width:${pct}%"></i></div>`;
+      bar = `<div class="req-bar"><i class="grow" style="--w:${pct}%;width:${pct}%"></i></div>`;
     }
 
     div.innerHTML = `
@@ -2095,17 +2532,14 @@
     if (planId === state.plan.activeId || state.plan.busy) return;
     state.plan.busy = true;
     try {
-      await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(planId)}`,
-        'PATCH',
-        { active: true }
-      );
+      await apiSend(planWriteUrl(planId), 'PATCH', { active: true });
       state.plan.activeId = planId;
       const p = state.plan.plans.find((x) => x.id === planId);
       if (p) p.active = true;
       for (const x of state.plan.plans) if (x.id !== planId) x.active = false;
       render();
       renderPlanPanel();
+      loadRecommendations();
     } catch (err) {
       toast(err.message, 'err');
     } finally {
@@ -2121,7 +2555,7 @@
     state.plan.busy = true;
     try {
       const r = await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans`,
+        auth.user ? '/api/me/plans' : `/api/students/${encodeURIComponent(state.currentStudent)}/plans`,
         'POST',
         { name: name.trim(), active: true }
       );
@@ -2143,11 +2577,7 @@
     if (!active || state.plan.busy) return;
     state.plan.busy = true;
     try {
-      const r = await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}/duplicate`,
-        'POST',
-        {}
-      );
+      const r = await apiSend(planWriteUrl(active.id, '/duplicate'), 'POST', {});
       await loadPlans(state.currentStudent);
       toast(`已复制为「${r.plan.name}」`, 'ok');
     } catch (err) {
@@ -2164,11 +2594,7 @@
     if (name === null || !name.trim() || name.trim() === active.name) return;
     state.plan.busy = true;
     try {
-      await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}`,
-        'PATCH',
-        { name: name.trim() }
-      );
+      await apiSend(planWriteUrl(active.id), 'PATCH', { name: name.trim() });
       await loadPlans(state.currentStudent);
       renderPlanPanel();
     } catch (err) {
@@ -2184,10 +2610,7 @@
     if (!confirm(`确定删除计划「${active.name}」？此操作不可撤销。`)) return;
     state.plan.busy = true;
     try {
-      await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}`,
-        'DELETE'
-      );
+      await apiSend(planWriteUrl(active.id), 'DELETE');
       await loadPlans(state.currentStudent);
       render();
       toast('已删除', 'ok');
@@ -2204,11 +2627,7 @@
     if (!confirm('清空当前计划的所有已选课程？')) return;
     state.plan.busy = true;
     try {
-      await apiSend(
-        `/api/students/${encodeURIComponent(state.currentStudent)}/plans/${encodeURIComponent(active.id)}`,
-        'PATCH',
-        { courseIds: [] }
-      );
+      await apiSend(planWriteUrl(active.id), 'PATCH', { courseIds: [] });
       active.courseIds = [];
       active.evaluation = null;
       await loadPlans(state.currentStudent);
@@ -2237,11 +2656,147 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
+  // ---------- 先修课程推荐 ----------
+  /**
+   * 加载推荐清单。
+   *   已登录 → /api/me/recommendations（服务端按会话识别"我"）
+   *   未登录 → /api/students/demo-junior/recommendations（演示数据）
+   * 两套响应结构一致：{ items:[{...,reasons}], blockedPreview, summary, meta }。
+   */
+  async function loadRecommendations() {
+    state.rec.loading = true;
+    state.rec.error = null;
+    try {
+      const url = auth.user
+        ? '/api/me/recommendations'
+        : `/api/students/${encodeURIComponent(DEFAULT_DEMO)}/recommendations`;
+      state.rec.data = await api(url);
+    } catch (err) {
+      state.rec.error = err.message;
+      state.rec.data = null;
+    } finally {
+      state.rec.loading = false;
+      renderRecPanel();
+      // #21：推荐结果变了，图谱上的推荐层（光环/徽标/解锁连线）要跟着重画。
+      // 注意只在图谱已加载时重画；首次加载时 reloadStudentData 自己会 render。
+      if (state.graph) render();
+      // 图例上的推荐数量也要更新（否则显示的还是上一轮的个数）
+      renderLegend();
+    }
+  }
+
+  /** 展开/收起推荐面板。与选课计划侧栏互斥：同一位置，同时开着会互相遮挡。 */
+  function toggleRecPanel() {
+    state.rec.open = !state.rec.open;
+    if (state.rec.open && state.plan.open) {
+      state.plan.open = false;
+      renderPlanPanel();
+    }
+    renderRecPanel();
+    if (state.rec.open && !state.rec.data && !state.rec.loading) {
+      loadRecommendations();
+    }
+  }
+
+  /** 渲染推荐面板 */
+  function renderRecPanel() {
+    const panel = $('recPanel');
+    if (!panel) return;
+    panel.hidden = !state.rec.open;
+    const btn = $('recToggle');
+    if (btn) btn.classList.toggle('active', state.rec.open);
+
+    const list = $('recList');
+    const summary = $('recSummary');
+    const blocked = $('recBlocked');
+    if (!list) return;
+    list.innerHTML = '';
+    if (blocked) blocked.innerHTML = '';
+    if (summary) summary.innerHTML = '';
+
+    if (state.rec.loading) {
+      list.innerHTML = '<div class="rec-empty">正在计算推荐…</div>';
+      return;
+    }
+    if (state.rec.error) {
+      list.innerHTML = `<div class="rec-empty rec-err">推荐加载失败：${esc(state.rec.error)}</div>`;
+      return;
+    }
+    const data = state.rec.data;
+    if (!data) {
+      list.innerHTML = '<div class="rec-empty">还没有推荐数据</div>';
+      return;
+    }
+
+    if (summary) {
+      const meta = data.meta || {};
+      summary.innerHTML =
+        `<span class="rec-engine" title="${esc(meta.note || '')}">规则引擎</span>` +
+        `<span class="rec-engine-meta">当前第 ${meta.currentSemester || '-'} 学期 · 候选 ${meta.candidates || 0} 门</span>` +
+        `<div class="rec-summary-text">${esc(data.summary || '')}</div>`;
+    }
+
+    const items = data.items || [];
+    if (!items.length) {
+      list.innerHTML = '<div class="rec-empty">暂时没有可推荐的课程（可能已修完或都已选入计划）</div>';
+    }
+    for (const it of items) {
+      const row = document.createElement('div');
+      row.className = 'rec-item';
+      row.dataset.courseId = it.courseId;
+      const flags = [];
+      if (it.failed) flags.push('<span class="rec-flag failed">挂科待重修</span>');
+      if (it.ongoing) flags.push('<span class="rec-flag ongoing">在修</span>');
+      const reasons = (it.reasons || [])
+        .map((r) => `<li>${esc(r)}</li>`)
+        .join('');
+      row.innerHTML = `
+        <div class="rec-head">
+          <span class="rec-name">${esc(it.name)}</span>
+          <span class="rec-score" title="排序分：越高越优先">${it.score}</span>
+        </div>
+        <div class="rec-meta">
+          <span>${it.credit} 学分</span>
+          <span>第 ${it.semester || '-'} 学期</span>
+          <span>${esc(it.nature || '')}</span>
+          ${flags.join('')}
+        </div>
+        <ul class="rec-reasons">${reasons}</ul>`;
+      row.addEventListener('click', () => {
+        const node = state.graph && state.graph.nodes.find((n) => n.id === it.courseId);
+        // #21：推荐项点击 → 图谱滚动到该节点并高亮（"推荐体现到图谱"的入口之一）
+        if (node) scrollToNode(node);
+        if (state.selectedId === it.courseId) return;
+        state.selectedId = it.courseId;
+        applyHighlight();
+        if (node) openDetail(node);
+      });
+      list.appendChild(row);
+    }
+
+    if (blocked && (data.blockedPreview || []).length) {
+      const rows = data.blockedPreview
+        .map(
+          (b) =>
+            `<div class="rec-blocked-row"><span>${esc(b.name)}</span>` +
+            `<span class="rec-blocked-why">缺 ${b.unmetPrereqs.map(esc).join('、')}</span></div>`
+        )
+        .join('');
+      blocked.innerHTML =
+        `<h4>还被先修卡住（${data.blockedPreview.length} 门）</h4>${rows}`;
+    }
+  }
+
   // ---------- 视图操作 ----------
-  /** 展开/收起选课计划侧栏 */
+  /** 展开/收起选课计划侧栏。与推荐面板互斥（同一位置）。 */
   function togglePlanPanel() {
     state.plan.open = !state.plan.open;
+    if (state.plan.open && state.rec.open) {
+      state.rec.open = false;
+      renderRecPanel();
+    }
     renderPlanPanel();
+    if (state.plan.open) loadRecommendations();
   }
 
   /** 让按钮的 active 类始终反映真实 state */
@@ -2762,7 +3317,12 @@
     } else {
       sub = `课程组 · ${c.label}`;
     }
-    tip.innerHTML = `<div class="tt-title">${esc(node.name)}</div><div class="tt-sub">${esc(sub)}</div>`;
+    // #22：悬停推荐课也能看到推荐标记（不再显示名次与排序分）
+    const recInfo = recommendationFor(node.id);
+    const recLine = recInfo ? '<div class="tt-rec">★ 推荐课程</div>' : '';
+    tip.innerHTML =
+      `<div class="tt-title">${esc(node.name)}</div>` +
+      `<div class="tt-sub">${esc(sub)}</div>${recLine}`;
     tip.classList.add('show');
     moveTooltip(ev);
   }
@@ -2794,4 +3354,21 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+  /**
+   * 自动化测试钩子。
+   *
+   * 只暴露"切换演示学生"与"按当前登录态重取数据"两件事 ——
+   * 因为 #19 之后顶栏的"演示身份"下拉被删掉了，身份由登录态决定，
+   * 回归脚本需要一种不依赖界面文案的方式来切换。
+   *
+   * 真实用户路径仍是：右上角「登录」→ 点三个演示学生之一。
+   * 这里不绕过任何权限：loginDemo 走的还是同一个 /api/login。
+   */
+  window.__javis = {
+    loginDemo: (account) => loginAs(account, account),
+    logout: () => doLogout(),
+    reload: () => reloadStudentData(),
+    openAuth,
+  };
 })();

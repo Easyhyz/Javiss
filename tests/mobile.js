@@ -186,9 +186,10 @@ async function main() {
   eq('出现确认密码框', (await page.evaluate("document.getElementById('authPass2Field').hidden")).value, false);
   eq('主按钮变为注册', (await page.evaluate("document.getElementById('authSubmit').textContent")).value, '注册并登录');
 
-  // 注册模式同样不得出现示例账号（注册模式的提示文案由 JS 切换，容易漏）
+  // 注册模式不得出现旧的通用账号（#19 已把它们删掉），也不显示演示学生快捷入口
   const regText = (await page.evaluate("document.getElementById('authLogin').textContent")).value || '';
-  ok('注册模式不显示示例账号', !/admin_huang|admin_HyLin|初始账号|1234/.test(regText), regText.slice(0, 120));
+  ok('注册模式不显示旧示例账号', !/admin_huang|admin_HyLin|初始账号|1234/.test(regText), regText.slice(0, 120));
+  eq('注册模式隐藏演示学生快捷入口', (await page.evaluate("document.getElementById('demoLogin').hidden")).value, true);
 
   // 两次密码不一致要被拦住
   await page.evaluate(
@@ -331,18 +332,18 @@ async function main() {
 
   // ---------- [8] 重启不掉线 ----------
   console.log('\n[8] 会话重启后仍有效（用户要求）');
-  // 先登录一个账号
+  // 先登录一个演示学生账号（#19：旧的 test/1234 已不存在）
   const loginRes = JSON.parse((await page.evaluate(`
     (async () => {
       const r = await fetch('/api/login', {method:'POST',headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({username:'test',password:'1234'})});
+        body: JSON.stringify({username:'demo_junior',password:'demo_junior'})});
       const j = await r.json();
       return JSON.stringify({status:r.status, user:j.user && j.user.username});
     })()
   `)).value);
-  eq('登录 test 成功', loginRes.status, 200);
+  eq('登录 demo_junior 成功', loginRes.status, 200);
   const beforeRestart = (await page.evaluate("fetch('/api/me',{cache:'no-store'}).then(r=>r.json()).then(j=>j.user && j.user.username)")).value;
-  eq('重启前已登录', beforeRestart, 'test');
+  eq('重启前已登录', beforeRestart, 'demo_junior');
 
   // 重启服务（会话文件在 data/users/sessions.json）
   server.kill();
@@ -353,7 +354,7 @@ async function main() {
 
   await wait(500);
   const afterRestart = (await page.evaluate("fetch('/api/me',{cache:'no-store'}).then(r=>r.json()).then(j=>j.user && j.user.username)")).value;
-  eq('★ 重启服务后仍保持登录', afterRestart, 'test');
+  eq('★ 重启服务后仍保持登录', afterRestart, 'demo_junior');
 
   console.log('\n' + '='.repeat(60));
   if (fail) {

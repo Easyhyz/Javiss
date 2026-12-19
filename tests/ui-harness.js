@@ -4,6 +4,9 @@
  * 它让页面自己完成一轮交互，并把结果序列化进 #__selftest 节点。
  * 外部用 chrome --dump-dom 抓回来断言，从而验证"真实浏览器里
  * 渲染是否成功、切换身份是否真的改变颜色、点击是否打开详情"。
+ *
+ * #19 之后顶栏的"演示身份"下拉被删掉，看谁的数据由登录态决定，
+ * 所以这里改用 __javis.loginDemo() 切换（走的是同一个 /api/login）。
  */
 (async function () {
   function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -46,16 +49,13 @@
 
     const before = snapshot('junior');
 
-    // 切到"大一新生"
-    const sel = document.getElementById('studentSelect');
-    sel.value = 'demo-freshman';
-    sel.dispatchEvent(new Event('change'));
+    // 切到"大一新生"（#19：改用演示账号登录，不再有身份下拉）
+    await window.__javis.loginDemo('demo_freshman');
     await sleep(2500);
     const afterFreshman = snapshot('freshman');
 
     // 切到"学业预警"
-    sel.value = 'demo-warning';
-    sel.dispatchEvent(new Event('change'));
+    await window.__javis.loginDemo('demo_warning');
     await sleep(2500);
     const afterWarning = snapshot('warning');
 

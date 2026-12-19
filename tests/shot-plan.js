@@ -94,25 +94,21 @@ async function main() {
 
   // 切到"大一新生"身份：该身份下选修课几乎都没修过，
   // 更容易展示同心圆与"已选变实线"的对比效果。
-  await ev(`(function(){
-    var sel=document.getElementById('studentSelect');
-    sel.value='demo-freshman';
-    sel.dispatchEvent(new Event('change'));
-    return true;
-  })()`);
+  // #19：没有身份下拉了，改为登录演示账号（登录后看到的就是这个学生自己的数据）
+  await ev(`window.__javis.loginDemo('demo_freshman').then(function(){return true;})`);
   await sleep(2500);
 
-  // 清空计划，保证截图内容干净
+  // 清空计划，保证截图内容干净（此时已登录为 demo_freshman → 走 /api/me/plans）
   await ev(`(async function(){
-    var r = await fetch('/api/students/demo-freshman/plans',{cache:'no-store'});
+    var r = await fetch('/api/me/plans',{cache:'no-store'});
     var d = await r.json();
     var a = d.plans.find(function(p){return p.active;}) || d.plans[0];
-    if(a) await fetch('/api/students/demo-freshman/plans/'+encodeURIComponent(a.id),{
+    if(a) await fetch('/api/me/plans/'+encodeURIComponent(a.id),{
       method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({courseIds:[]})});
     return true;
   })()`);
   await sleep(500);
-  await ev(`(function(){document.getElementById('studentSelect').dispatchEvent(new Event('change'));return true;})()`);
+  await ev(`window.__javis.reload().then(function(){return true;})`);
   await sleep(2000);
 
   // 打开侧栏

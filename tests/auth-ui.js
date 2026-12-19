@@ -6,14 +6,16 @@
  *   账户功能的后端有 tests/accounts.js 覆盖，但"界面是否真的能用"
  *   只能靠真实浏览器验证（DOM 断言，不靠肉眼）。
  *
- * 重点验证：
+ * #19 之后的重点（用户要求"3 个演示学生与登录界面统一"）：
  *   1. 未登录：按钮显示「登录」，面板可开可关
- *   2. 登录失败给出**可读**提示（不能是 undefined / HTTP 500）
- *   3. 登录成功：显示账号+角色；账户页出现；游客看不到管理区
- *   4. 登录后灵动岛读的是**自己那份**数据（游客无课，管理员有课）
- *   5. 管理员能看到账号管理列表
- *   6. 退出登录回到未登录态
- *   7. 转换入口存在，坏 JSON 有提示
+ *   2. 登录界面就是三个演示学生（新生 / 大三 / 预警）的快捷入口，
+ *      不再出现 admin_huang / admin_HyLin / test / 1234 那套账号
+ *   3. 点一下演示学生即可登录；顶栏显示画像名（大三在读）+ 游客
+ *   4. 登录后读的是**这个学生自己的**状态/缺口/推荐（与演示接口同源）
+ *   5. 登录后不再有"切换演示身份"下拉
+ *   6. 游客看不到账号管理区；管理员（环境变量显式开启）能看到
+ *   7. 退出登录回到未登录态（图谱回到默认演示学生）
+ *   8. 转换入口存在，坏 JSON 有提示
  *
  * 未提供 BASE 时自带独立服务与隔离的用户目录，不会碰真实 data/users。
  */
@@ -32,6 +34,9 @@ const PORT = 8793;
 const CDP_PORT = 9333;
 
 const TMP = path.join(os.tmpdir(), `javiss-authui-${process.pid}`);
+
+// 测试用的"运维管理员"（生产默认没有管理员，要用 tools/make-admin.js 或环境变量显式开）
+const ADMIN_USER = 'teacher_admin';
 
 let pass = 0;
 let fail = 0;
@@ -81,7 +86,14 @@ async function main() {
     fs.mkdirSync(TMP, { recursive: true });
     server = spawn(process.execPath, [path.join(ROOT, 'apps/api/src/server.js')], {
       cwd: ROOT,
-      env: { ...process.env, PORT: String(PORT), JAVIS_USERS_DIR: path.join(TMP, 'users') },
+      env: {
+        ...process.env,
+        PORT: String(PORT),
+        JAVIS_USERS_DIR: path.join(TMP, 'users'),
+        // #19：默认不再内置管理员；这里显式开一个，才能验证"管理员可见账号管理"
+        JAVIS_ADMIN_USER: ADMIN_USER,
+        JAVIS_ADMIN_PASSWORD: ADMIN_USER,
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     server.stdout.on('data', (d) => { serverLog += d; });
@@ -143,21 +155,39 @@ async function main() {
   ok('提示了字符规则',
     ((await page.evaluate("document.getElementById('authLogin').textContent")).value || '').includes('英文字母'));
 
-  // ★ 界面上不得出现示例账号（内置账号名/密码）——
-  //   需求明确要求"登录界面不要显示示例用的账号"。这里做回归防止又加回去。
+  // ★ #19：登录界面 = 三个演示学生，不再是 admin_huang / test 那套通用账号。
+  //   旧的通用账号必须从界面消失（它们已在后端被清理）。
   const loginText = (await page.evaluate("document.getElementById('authLogin').textContent")).value || '';
-  ok('界面不显示 admin_huang 示例账号', !loginText.includes('admin_huang'), loginText.slice(0, 120));
-  ok('界面不显示 admin_HyLin 示例账号', !loginText.includes('admin_HyLin'));
-  ok('界面不显示 test 账号密码 1234', !/1234/.test(loginText));
+  ok('界面不显示旧管理员账号 admin_huang', !loginText.includes('admin_huang'), loginText.slice(0, 120));
+  ok('界面不显示旧管理员账号 admin_HyLin', !loginText.includes('admin_HyLin'));
+  ok('界面不显示旧游客账号 test', !loginText.includes('test'));
   ok('界面没有「初始账号」字样', !loginText.includes('初始账号'));
   const userPlaceholder = (await page.evaluate("document.getElementById('authUser').placeholder")).value || '';
-  ok('账号输入框占位符不含示例账号',
+  ok('账号输入框占位符不含旧示例账号',
     !/admin_huang|admin_HyLin/.test(userPlaceholder), 'placeholder=' + userPlaceholder);
+
+  // 三个演示学生快捷入口：新生 / 大三 / 预警
+  eq('登录界面有 3 个演示学生快捷入口',
+    (await page.evaluate("document.querySelectorAll('#demoLogin .demo-login-btn').length")).value, 3);
+  const demoText = (await page.evaluate("document.getElementById('demoLogin').textContent")).value || '';
+  for (const label of ['大一新生', '大三在读', '学业预警']) {
+    ok('演示入口含「' + label + '」', demoText.includes(label), demoText.slice(0, 200));
+  }
+  ok('演示入口不是"示例账号"文案',
+    !/示例账号|测试账号|账号：|密码：/.test(demoText), demoText.slice(0, 200));
+  // 三个入口都带 data-account（登录时直接用这个账号名）
+  const demoAccounts = (await page.evaluate(
+    "JSON.stringify(Array.from(document.querySelectorAll('#demoLogin .demo-login-btn')).map(b=>b.dataset.account))"
+  )).value;
+  eq('演示入口对应的账号', JSON.parse(demoAccounts), ['demo_freshman', 'demo_junior', 'demo_warning']);
+
+  // #19：顶栏的"演示身份"下拉已删除（身份由登录态决定）
+  eq('顶栏不再有演示身份下拉', (await page.evaluate("!!document.getElementById('studentSelect')")).value, false);
 
   // ---------- [3] 登录失败 ----------
   console.log('\n[3] 登录失败给出可读提示');
   await page.evaluate(
-    "document.getElementById('authUser').value='admin_huang';" +
+    "document.getElementById('authUser').value='demo_junior';" +
     "document.getElementById('authPass').value='wrongpw';" +
     "document.getElementById('authSubmit').click()"
   );
@@ -167,30 +197,55 @@ async function main() {
   ok('提示可读（非 undefined / 500）', !/undefined|HTTP 500/.test(failMsg), failMsg);
   eq('仍停留在登录表单', (await page.evaluate("document.getElementById('authLogin').hidden")).value, false);
 
-  // ---------- [4] 游客登录 ----------
-  console.log('\n[4] 游客（test / 1234）登录');
-  await page.evaluate(
-    "document.getElementById('authUser').value='test';" +
-    "document.getElementById('authPass').value='1234';" +
-    "document.getElementById('authSubmit').click()"
-  );
-  await wait(1800);
+  // ---------- [4] 点演示学生快捷登录 ----------
+  console.log('\n[4] 点「大三在读」演示学生 → 直接登录');
+  await page.evaluate("document.querySelector('#demoLogin .demo-login-btn[data-account=\"demo_junior\"]').click()");
+  await wait(2200);
   const btnText = (await page.evaluate("document.getElementById('userBtn').textContent")).value || '';
-  ok('顶栏显示账号与角色', btnText.includes('test') && btnText.includes('游客'), btnText);
+  ok('顶栏显示画像名与角色', btnText.includes('大三在读') && btnText.includes('游客'), btnText);
   eq('账号按钮标记已登录', (await page.evaluate("document.getElementById('userBtn').classList.contains('on')")).value, true);
   eq('登录表单隐藏', (await page.evaluate("document.getElementById('authLogin').hidden")).value, true);
   eq('账户页显示', (await page.evaluate("document.getElementById('authAccount').hidden")).value, false);
   eq('游客看不到账号管理区', (await page.evaluate("document.getElementById('authAdminSec').hidden")).value, true);
   const guestData = (await page.evaluate("document.getElementById('authData').textContent")).value || '';
   ok('数据现状含「课表」', guestData.includes('课表'), guestData.slice(0, 100));
-  ok('游客课表显示为未导入', /尚未导入|未导入/.test(guestData), guestData.slice(0, 160));
+  ok('演示学生有课表（显示为已导入）', /已导入/.test(guestData), guestData.slice(0, 160));
 
-  // ---------- [5] 游客读自己的数据 ----------
-  console.log('\n[5] 登录后读的是自己那份数据');
-  eq('游客的 /api/me/calendar 可用', (await page.evaluate("fetch('/api/me/calendar',{cache:'no-store'}).then(r=>r.json()).then(j=>!!j.grid)")).value, true);
-  eq('游客当天没有课', (await page.evaluate("fetch('/api/me/day?date=2026-09-14',{cache:'no-store'}).then(r=>r.json()).then(j=>j.sessions.length)")).value, 0);
-  eq('游客的备忘录是空的（未继承管理员数据）',
+  // ---------- [5] 登录后读自己的数据 ----------
+  console.log('\n[5] 登录后读的是这个演示学生自己的数据');
+  eq('大三的 /api/me/calendar 可用', (await page.evaluate("fetch('/api/me/calendar',{cache:'no-store'}).then(r=>r.json()).then(j=>!!j.grid)")).value, true);
+  ok('大三当天有课',
+    (await page.evaluate("fetch('/api/me/day?date=2026-09-14',{cache:'no-store'}).then(r=>r.json()).then(j=>j.sessions.length)")).value > 0);
+  eq('大三的备忘录是空的（未继承别人数据）',
     (await page.evaluate("fetch('/api/me/memos',{cache:'no-store'}).then(r=>r.json()).then(j=>j.count)")).value, 0);
+  ok('大三的 /api/me/state 有记录',
+    (await page.evaluate("fetch('/api/me/state',{cache:'no-store'}).then(r=>r.json()).then(j=>Object.keys(j.states).length)")).value > 0);
+  ok('大三的 /api/me/gap 可用',
+    (await page.evaluate("fetch('/api/me/gap',{cache:'no-store'}).then(r=>r.json()).then(j=>j.gap.percent)")).value > 0);
+  const recData = JSON.parse((await page.evaluate(
+    "fetch('/api/me/recommendations?limit=3',{cache:'no-store'}).then(r=>r.json()).then(j=>JSON.stringify({engine:j.meta.engine,items:j.items.length,reasons:j.items.every(x=>x.reasons.length>0)}))"
+  )).value);
+  eq('推荐是规则引擎', recData.engine, 'rule-based');
+  ok('推荐有内容且每条有理由', recData.items > 0 && recData.reasons, JSON.stringify(recData));
+
+  // 登录后图谱上的完成度应该 = 这个学生的缺口，而不是固定演示身份
+  const uiPercent = (await page.evaluate("document.getElementById('summaryPercent').textContent")).value;
+  const apiPercent = (await page.evaluate("fetch('/api/me/gap',{cache:'no-store'}).then(r=>r.json()).then(j=>j.gap.percent+'%')")).value;
+  eq('界面完成度与接口一致（登录后）', uiPercent, apiPercent);
+
+  // 顶栏不再有演示身份下拉
+  eq('登录后依然没有演示身份下拉', (await page.evaluate("!!document.getElementById('studentSelect')")).value, false);
+
+  // 推荐面板能打开并显示内容
+  await page.evaluate("document.getElementById('recToggle').click()");
+  await wait(1500);
+  eq('推荐面板能打开', (await page.evaluate("document.getElementById('recPanel').hidden")).value, false);
+  ok('推荐面板渲染了课程条目',
+    (await page.evaluate("document.querySelectorAll('#recList .rec-item').length")).value > 0);
+  ok('推荐条目带可读理由',
+    (await page.evaluate("document.querySelector('#recList .rec-reasons') ? document.querySelector('#recList .rec-reasons').textContent.length : 0")).value > 0);
+  ok('推荐面板标注了规则引擎',
+    ((await page.evaluate("document.getElementById('recSummary').textContent")).value || '').includes('规则引擎'));
 
   // ---------- [6] Esc 关闭 ----------
   console.log('\n[6] Esc 关闭面板');
@@ -208,30 +263,34 @@ async function main() {
   eq('退出后面板已关闭', (await page.evaluate("document.getElementById('authMask').hidden")).value, true);
 
   // ---------- [8] 管理员登录 ----------
-  console.log('\n[8] 管理员（admin_huang）登录可见账号管理');
+  console.log('\n[8] 管理员（环境变量显式开启）登录可见账号管理');
   await page.evaluate("document.getElementById('userBtn').click()");
   await wait(300);
   await page.evaluate(
-    "document.getElementById('authUser').value='admin_huang';" +
-    "document.getElementById('authPass').value='admin_huang';" +
+    "document.getElementById('authUser').value='" + ADMIN_USER + "';" +
+    "document.getElementById('authPass').value='" + ADMIN_USER + "';" +
     "document.getElementById('authSubmit').click()"
   );
   await wait(2000);
   const adminBtn = (await page.evaluate("document.getElementById('userBtn').textContent")).value || '';
-  ok('顶栏显示管理员', adminBtn.includes('admin_huang') && adminBtn.includes('管理员'), adminBtn);
+  ok('顶栏显示管理员', adminBtn.includes(ADMIN_USER) && adminBtn.includes('管理员'), adminBtn);
   eq('管理员能看到账号管理区', (await page.evaluate("document.getElementById('authAdminSec').hidden")).value, false);
   await wait(1000);
   const rows = (await page.evaluate("document.querySelectorAll('.auth-user-row').length")).value || 0;
   ok('账号列表已渲染（≥3 行）', rows >= 3, 'rows=' + rows);
   const rowText = (await page.evaluate("document.getElementById('authUsers').textContent")).value || '';
-  for (const u of ['admin_huang', 'admin_HyLin', 'test']) ok('列表含 ' + u, rowText.includes(u));
+  for (const u of ['demo_freshman', 'demo_junior', 'demo_warning', ADMIN_USER]) {
+    ok('列表含 ' + u, rowText.includes(u));
+  }
+  ok('账号列表已不含旧内置账号',
+    !/admin_huang|admin_HyLin/.test(rowText), rowText.slice(0, 200));
 
-  // ---------- [9] 管理员有自己的课表 ----------
-  console.log('\n[9] 管理员读到自己的课表');
+  // ---------- [9] 管理员自己的数据是空白的（不是演示学生） ----------
+  console.log('\n[9] 管理员账号：除校历外空白（不再继承别人的课表）');
   const adminData = (await page.evaluate("document.getElementById('authData').textContent")).value || '';
-  ok('管理员课表显示为已导入', /已导入/.test(adminData), adminData.slice(0, 160));
+  ok('管理员课表显示为未导入（新账号不继承演示数据）', /尚未导入|未导入/.test(adminData), adminData.slice(0, 160));
   const adminSessions = (await page.evaluate("fetch('/api/me/day?date=2026-09-14',{cache:'no-store'}).then(r=>r.json()).then(j=>j.sessions.length)")).value;
-  ok('管理员当天有课', (adminSessions || 0) > 0, 'sessions=' + adminSessions);
+  eq('管理员当天没有课', adminSessions, 0);
 
   // ---------- [10] 转换入口 ----------
   console.log('\n[10] 校历/课表转换入口');

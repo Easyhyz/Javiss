@@ -73,17 +73,17 @@
     </div>
 
     <div class="top-actions">
-      <select id="studentSelect" aria-label="切换演示身份"></select>
       <div class="zoom-ctrl" id="zoomCtrl" title="缩放画布（Ctrl+滚轮 或 按钮）">
         <button class="btn zoom-btn" id="zoomOut" aria-label="缩小">−</button>
         <span class="zoom-val" id="zoomVal">100%</span>
         <button class="btn zoom-btn" id="zoomIn" aria-label="放大">＋</button>
       </div>
+      <button id="recToggle" class="btn rec-btn" title="按先修关系推荐接下来修什么">推荐课程</button>
       <button id="planToggle" class="btn" title="选课计划与修读要求">选课计划</button>
       <button id="toggleEdges" class="btn" title="显示/隐藏推导的先修关系">推导关系</button>
       <button id="toggleLabels" class="btn">课程名</button>
       <button id="resetView" class="btn">复位</button>
-      <!-- 账户：未登录显示"登录"，登录后显示"账号（角色）" -->
+      <!-- 账户：未登录显示"登录"，登录后显示"学生身份（游客）" -->
       <button id="userBtn" class="btn user-btn" title="登录 / 切换账号">登录</button>
     </div>
   </header>
@@ -107,6 +107,25 @@
           服务器上的每个账号各有一份自己的课表、校历与备忘录。<br>
           账号与密码只能使用英文字母大小写、阿拉伯数字和符号 <code>_</code>（长度 ≥ 1）。
         </p>
+
+        <!-- 三个演示学生账号：登录界面与演示数据是同一套人，不是两套身份 -->
+        <div class="demo-login" id="demoLogin">
+          <div class="demo-login-title">演示学生（点击直接登录）</div>
+          <div class="demo-login-list">
+            <button type="button" class="demo-login-btn" data-account="demo_freshman" data-label="大一新生">
+              <span class="dl-name">大一新生</span>
+              <span class="dl-meta">尚未有成绩 · 计划第 1 学期</span>
+            </button>
+            <button type="button" class="demo-login-btn" data-account="demo_junior" data-label="大三在读">
+              <span class="dl-name">大三在读</span>
+              <span class="dl-meta">已完成 4 个学期 · 计划第 5 学期</span>
+            </button>
+            <button type="button" class="demo-login-btn" data-account="demo_warning" data-label="学业预警">
+              <span class="dl-name">学业预警</span>
+              <span class="dl-meta">有挂科记录 · 计划第 5 学期</span>
+            </button>
+          </div>
+        </div>
 
         <label class="auth-field">
           <span>账号</span>
@@ -245,6 +264,19 @@
     <button class="gap-close" id="gapClose" aria-label="关闭">×</button>
     <h3>我还差什么</h3>
     <div id="gapContent"></div>
+  </aside>
+
+  <!-- 先修课程推荐（规则引擎，可解释） -->
+  <aside class="rec-panel" id="recPanel" hidden>
+    <button class="rec-close" id="recClose" aria-label="关闭">×</button>
+    <h3>推荐先修课程</h3>
+    <p class="rec-note" id="recNote">
+      按培养方案的先修关系与你的修读记录排序，每条都写明推荐理由。
+    </p>
+    <div class="rec-summary" id="recSummary"></div>
+    <div class="rec-list" id="recList"></div>
+    <div class="rec-blocked" id="recBlocked"></div>
+    <p class="rec-foot">规则引擎推荐，未调用外部模型；仅供参考，不代替教务系统。</p>
   </aside>
 
   <!-- 选课计划侧栏：计划管理 + 修读要求 + 已选清单 -->

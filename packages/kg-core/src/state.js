@@ -17,13 +17,16 @@ const NODE_STATES = {
 
 /** 状态 → 视觉配置。颜色只是编码之一，同时提供 icon 与纹理，照顾色弱用户。 */
 const STATE_COLORS = {
-  [NODE_STATES.UNLEARNED]: { fill: '#E5E7EB', stroke: '#9CA3AF', icon: '',   label: '未修',   text: '#4B5563' },
+  // #20：整页改为深蓝底，未修（占 108 个节点的绝大多数）不再是浅灰 ——
+  // 否则满屏浅灰节点反而把"已通过/挂科"淹没。改成深石板蓝，
+  // 只留已修/挂科/在修三种高饱和色当视觉焦点。
+  [NODE_STATES.UNLEARNED]: { fill: '#1f4a70', stroke: '#4b83b3', icon: '',   label: '未修',   text: '#cfe3f5' },
   [NODE_STATES.ONGOING]:   { fill: '#3B82F6', stroke: '#1D4ED8', icon: '●',  label: '在修',   text: '#FFFFFF' },
   [NODE_STATES.EXCELLENT]: { fill: '#059669', stroke: '#047857', icon: '✓',  label: '优秀',   text: '#FFFFFF' },
   [NODE_STATES.GOOD]:      { fill: '#10B981', stroke: '#059669', icon: '✓',  label: '良好',   text: '#FFFFFF' },
   [NODE_STATES.PASS]:      { fill: '#84CC16', stroke: '#65A30D', icon: '✓',  label: '及格',   text: '#1F2937' },
   [NODE_STATES.FAILED]:    { fill: '#EF4444', stroke: '#B91C1C', icon: '!',  label: '挂科',   text: '#FFFFFF' },
-  [NODE_STATES.EXTRAPLAN]: { fill: '#F9FAFB', stroke: '#D1D5DB', icon: '',   label: '计划外', text: '#9CA3AF' },
+  [NODE_STATES.EXTRAPLAN]: { fill: '#22384e', stroke: '#456277', icon: '',   label: '计划外', text: '#8ea9bf' },
 };
 
 /**

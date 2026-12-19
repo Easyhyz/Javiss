@@ -231,6 +231,34 @@ async function handleApi(req, res, pathname, query) {
     );
   }
 
+  // 5. 先修课程推荐（演示身份；规则引擎，不调用外部模型）
+  m = pathname.match(/^\/api\/students\/([^/]+)\/recommendations$/);
+  if (m) {
+    const plan = loadPlan();
+    const student = MockProvider.getStudent(m[1]);
+    if (!student) return sendError(res, 404, `未找到演示身份: ${m[1]}`);
+    const records = MockProvider.getRecords(student.id);
+    const pickedIds = PlanStore.listFor(student.id).flatMap((p) => p.courseIds || []);
+    const groupNeeds = core.evaluateGroupNeeds(plan, records, pickedIds);
+    const limit = parseInt(query.get('limit'), 10);
+    const rec = core.recommendCourses(plan, records, {
+      pickedIds,
+      groupNeeds,
+      limit: Number.isFinite(limit) ? limit : 8,
+    });
+    return sendJson(
+      res,
+      200,
+      tagPrivate({
+        student,
+        planId: plan.planId,
+        ...rec,
+        disclaimer: '基于培养方案先修关系与修读记录的确定性规则推荐，非教务系统正式结论',
+      }),
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
   // 5. 缺口视图
   m = pathname.match(/^\/api\/students\/([^/]+)\/gap$/);
   if (m) {

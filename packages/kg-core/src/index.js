@@ -46,6 +46,7 @@ const {
   calendarWeekday,
 } = require('./schedule');
 const { evaluateSelection, evaluateGroup, canPick } = require('./selection');
+const { recommendCourses, evaluateGroupNeeds } = require('./recommend');
 const {
   MAJOR_ELECTIVE_GROUPS,
   PRACTICE_ELECTIVE_GROUPS,
@@ -106,6 +107,8 @@ module.exports = {
   evaluateSelection,
   evaluateGroup,
   canPick,
+  recommendCourses,
+  evaluateGroupNeeds,
   MAJOR_ELECTIVE_GROUPS,
   PRACTICE_ELECTIVE_GROUPS,
   ALL_ELECTIVE_GROUPS,

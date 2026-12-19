@@ -155,11 +155,8 @@ async function main() {
   })()`);
   await sleep(600);
   // 让前端重新拉一遍计划，避免内存里还是旧数据
-  await evalJs(`(async function(){
-    var sel = document.getElementById('studentSelect');
-    sel.dispatchEvent(new Event('change'));
-    return true;
-  })()`);
+  // #19：没有"切换演示身份"下拉了，改用 __javis.reload() 按当前登录态重取
+  await evalJs(`window.__javis.reload().then(function(){return true;})`);
   await sleep(1800);
   const baseline = await evalJs(`document.querySelectorAll('#pickedList .picked-item').length`);
   check('清场后已选数为 0', baseline === 0, `count=${baseline}`);

@@ -2090,6 +2090,941 @@
       "type": "BELONGS_TO",
       "confidence": 1,
       "inferred": false
+    },
+    {
+      "from": "62500",
+      "fromKind": "course",
+      "to": "62647",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.9,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs61b",
+        "berkeley-cs61c",
+        "ossu"
+      ],
+      "reason": "编程基础先于数据结构",
+      "evidence": "CS 61B 假设学生已修 CS 61A（编程基础）；CS 61C 先修要求 CS 61A/61B 或 C 系语言经验；OSSU 把数据结构列为 Core CS 核心编程之后的内容。"
+    },
+    {
+      "from": "62500",
+      "fromKind": "course",
+      "to": "58144",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.86,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs61b",
+        "ossu"
+      ],
+      "reason": "编程基础先于面向对象",
+      "evidence": "CS 61B 假设已修 CS 61A，课程以 Java 讲授面向对象；OSSU 的面向对象设计先修 Class-based Program Design。本计划把 C 程序设计排在第 1 学期、面向对象排在第 2 学期。"
+    },
+    {
+      "from": "62500",
+      "fromKind": "course",
+      "to": "58056",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.9,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs162",
+        "mit-6s081"
+      ],
+      "reason": "操作系统需要 C 语言编程",
+      "evidence": "CS 162 先修包含 CS 61A/61B/61C，并明确列出 C 语言编程与 GDB 调试能力；MIT 6.S081 使用 K&R《C 程序设计语言》作为教材。"
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "58056",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.93,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs162"
+      ],
+      "reason": "操作系统需要数据结构",
+      "evidence": "CS 162 先修包含 CS 61B，并明确列出数组、链表、二叉树、哈希等数据结构基础。"
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "58095",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.93,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs170"
+      ],
+      "reason": "算法导论需要数据结构",
+      "evidence": "CS 170 的先修课程是 CS 61B（数据结构）与 CS 70（离散数学/概率）。"
+    },
+    {
+      "from": "62611",
+      "fromKind": "course",
+      "to": "58095",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.9,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs170",
+        "ossu"
+      ],
+      "reason": "算法导论需要离散数学",
+      "evidence": "CS 170 先修包含 CS 70（离散数学与概率）；OSSU 明确写“Discrete math is a prerequisite ... algorithms and data structures”。"
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "58098",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs186"
+      ],
+      "reason": "数据库需要数据结构",
+      "evidence": "CS 186 要求 CS 61A/61B/61C；数据库项目需要编程与数据结构基础。"
+    },
+    {
+      "from": "62500",
+      "fromKind": "course",
+      "to": "58098",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs186",
+        "ossu"
+      ],
+      "reason": "数据库需要编程基础",
+      "evidence": "CS 186 要求 CS 61A/61B/61C；OSSU 数据库课程先修 core programming。"
+    },
+    {
+      "from": "62500",
+      "fromKind": "course",
+      "to": "62521",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs61c"
+      ],
+      "reason": "计算机组成原理需要 C 编程",
+      "evidence": "CS 61C 先修要求 CS 61A/61B 或 C 系语言经验，课程内容覆盖 C、汇编、机器级表示与 CPU 设计。"
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "62521",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs61c"
+      ],
+      "reason": "计算机组成原理需要数据结构基础",
+      "evidence": "CS 61C 先修包含 CS 61B（数据结构）。"
+    },
+    {
+      "from": "63519",
+      "fromKind": "course",
+      "to": "58056",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs162"
+      ],
+      "reason": "操作系统需要概率基础",
+      "evidence": "CS 162 先修包含 CS 70，并明确列出随机变量与概率分布基础。"
+    },
+    {
+      "from": "63522",
+      "fromKind": "course",
+      "to": "63523",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.98,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "高等数学 A1 → A2 顺序课程",
+      "evidence": "OSSU 微积分序列：Calculus 1B 的先修是 Calculus 1A；对应本计划的高等数学 A1 → A2。"
+    },
+    {
+      "from": "63522",
+      "fromKind": "course",
+      "to": "63519",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.9,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "概率论需要微积分基础",
+      "evidence": "OSSU 概率课程先修微分与积分；本计划高等数学 A1 在第 1 学期、概率论在第 2 学期。"
+    },
+    {
+      "from": "63564",
+      "fromKind": "course",
+      "to": "58142",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.93,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs189"
+      ],
+      "reason": "机器学习需要线性代数",
+      "evidence": "CS 189 先修要求线性代数（Math 54/110 或 EE 16A+16B）。"
+    },
+    {
+      "from": "63519",
+      "fromKind": "course",
+      "to": "58142",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.92,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs189"
+      ],
+      "reason": "机器学习需要概率论",
+      "evidence": "CS 189 先修要求概率（CS 70、EECS 126 或 Stat 134）。"
+    },
+    {
+      "from": "63523",
+      "fromKind": "course",
+      "to": "58142",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs189"
+      ],
+      "reason": "机器学习需要多元微积分",
+      "evidence": "CS 189 先修要求向量微积分（Math 53），并强调梯度与多元链式法则。"
+    },
+    {
+      "from": "62647",
+      "fromKind": "course",
+      "to": "58142",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs189"
+      ],
+      "reason": "机器学习需要编程与数据结构基础",
+      "evidence": "CS 189 要求足够编程经验，并明确提到对数据结构的关注。"
+    },
+    {
+      "from": "58058",
+      "fromKind": "course",
+      "to": "58142",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.75,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs189",
+        "ossu"
+      ],
+      "reason": "机器学习需要 Python 编程基础",
+      "evidence": "CS 189 要求编程经验；OSSU 机器学习课程先修 Basic coding；本计划 Python 在第 2 学期、机器学习在第 3 学期。"
+    },
+    {
+      "from": "63564",
+      "fromKind": "course",
+      "to": "58101",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "计算机图形学需要线性代数",
+      "evidence": "OSSU 计算机图形学先修 C++/Java 与基础线性代数。"
+    },
+    {
+      "from": "63564",
+      "fromKind": "course",
+      "to": "58059",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "计算方法需要线性代数",
+      "evidence": "OSSU 数值方法课程先修线性代数。"
+    },
+    {
+      "from": "58144",
+      "fromKind": "course",
+      "to": "58150",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "软件工程需要面向对象基础",
+      "evidence": "OSSU 软件工程先修 core programming，并要求完成较大项目；面向对象设计是常见前置。"
+    },
+    {
+      "from": "58007",
+      "fromKind": "course",
+      "to": "58113",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "数据信息安全需要计算机网络",
+      "evidence": "OSSU 核心安全课程覆盖网络安全；数据信息安全需要计算机网络基础。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58148",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.93,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "berkeley-cs285"
+      ],
+      "reason": "强化学习需要机器学习",
+      "evidence": "CS 285 明确写“CS189 or equivalent is a prerequisite for the course”。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58152",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "数据挖掘实践需要机器学习",
+      "evidence": "OSSU 数据挖掘专项先修 machine learning；本计划机器学习在第 3 学期、该实践在第 6 学期。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58134",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "多模态数据挖掘需要机器学习",
+      "evidence": "OSSU 数据挖掘专项先修 machine learning；多模态数据挖掘属于数据挖掘方向。"
+    },
+    {
+      "from": "62611",
+      "fromKind": "course",
+      "to": "62647",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "web",
+      "sourceIds": [
+        "ossu"
+      ],
+      "reason": "数据结构需要离散数学",
+      "evidence": "OSSU 明确写“Discrete math ... is a prerequisite and closely related to the study of algorithms and data structures”；本计划离散数学在第 1 学期、数据结构在第 2 学期。"
+    },
+    {
+      "from": "58016",
+      "fromKind": "course",
+      "to": "58142",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "机器学习需要人工智能基础",
+      "evidence": "按培养计划课程结构，人工智能基础（第 2 学期）先于机器学习（第 3 学期）。"
+    },
+    {
+      "from": "62725",
+      "fromKind": "course",
+      "to": "58016",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "人工智能基础需要学科导论",
+      "evidence": "按培养计划课程结构，计算机类学科导论（第 1 学期）先于人工智能基础（第 2 学期）。"
+    },
+    {
+      "from": "00997",
+      "fromKind": "course",
+      "to": "00998",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "劳动教育实践是劳动教育的实践环节",
+      "evidence": "按培养计划课程结构，劳动教育（第 2 学期）先于劳动教育实践（第 7 学期）。"
+    },
+    {
+      "from": "03509",
+      "fromKind": "course",
+      "to": "03510",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.95,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "身体素质课 1 → 2 顺序课程",
+      "evidence": "按培养计划课程结构，身体素质课 1（第 5 学期）先于身体素质课 2（第 6 学期）。"
+    },
+    {
+      "from": "58089",
+      "fromKind": "course",
+      "to": "58133",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "专业实习需要认知实习",
+      "evidence": "按培养计划课程结构，认知实习（第 3 学期）先于专业实习（第 6 学期）。"
+    },
+    {
+      "from": "58133",
+      "fromKind": "course",
+      "to": "58042",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "毕业设计需要专业实习",
+      "evidence": "按培养计划课程结构，专业实习（第 6 学期）先于毕业设计（第 8 学期）。"
+    },
+    {
+      "from": "58149",
+      "fromKind": "course",
+      "to": "58042",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "毕业设计需要人工智能综合实践",
+      "evidence": "按培养计划课程结构，人工智能综合实践（第 7 学期）先于毕业设计（第 8 学期）。"
+    },
+    {
+      "from": "04509",
+      "fromKind": "course",
+      "to": "04510",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "就业指导需要生涯规划",
+      "evidence": "按培养计划课程结构，大学生生涯规划（第 2 学期）先于大学生就业指导（第 5 学期）。"
+    },
+    {
+      "from": "58007",
+      "fromKind": "course",
+      "to": "58154",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "网络智能实践需要计算机网络",
+      "evidence": "按培养计划课程结构，计算机网络（第 4 学期）先于网络智能应用综合实践（第 6 学期）。"
+    },
+    {
+      "from": "63523",
+      "fromKind": "course",
+      "to": "58059",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "计算方法需要微积分基础",
+      "evidence": "按培养计划课程结构，高等数学 A2（第 2 学期）先于计算方法（第 3 学期）。"
+    },
+    {
+      "from": "63519",
+      "fromKind": "course",
+      "to": "58903",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.92,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "随机过程基础需要概率论",
+      "evidence": "按培养计划课程结构，概率论与数理统计 A（第 2 学期）先于随机过程基础（第 7 学期）。"
+    },
+    {
+      "from": "58098",
+      "fromKind": "course",
+      "to": "58152",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "数据仓库实践需要数据库",
+      "evidence": "按培养计划课程结构，数据库原理及应用（第 4 学期）先于数据仓库与数据挖掘综合实践（第 6 学期）。"
+    },
+    {
+      "from": "58098",
+      "fromKind": "course",
+      "to": "58157",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "信息检索需要数据库",
+      "evidence": "按培养计划课程结构，数据库原理及应用（第 4 学期）先于信息检索技术（第 6 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58157",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.75,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "信息检索需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于信息检索技术（第 6 学期）。"
+    },
+    {
+      "from": "58006",
+      "fromKind": "course",
+      "to": "58068",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "机器视觉需要数字图像处理",
+      "evidence": "按培养计划课程结构，数字图像处理（第 3 学期）先于机器视觉（第 4 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58068",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.84,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "机器视觉需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于机器视觉（第 4 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58162",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "自然语言处理需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于自然语言处理（第 4 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58151",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.88,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "深度学习实践需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于深度学习与应用综合实践（第 5 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58149",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "人工智能综合实践需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于人工智能综合实践（第 7 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58074",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "知识图谱需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于知识图谱与认知智能（第 5 学期）。"
+    },
+    {
+      "from": "58151",
+      "fromKind": "course",
+      "to": "58149",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "人工智能综合实践需要深度学习实践",
+      "evidence": "按培养计划课程结构，深度学习与应用综合实践（第 5 学期）先于人工智能综合实践（第 7 学期）。"
+    },
+    {
+      "from": "58101",
+      "fromKind": "course",
+      "to": "58153",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "图形智能实践需要计算机图形学",
+      "evidence": "按培养计划课程结构，计算机图形学（第 3 学期）先于图形智能应用综合实践（第 6 学期）。"
+    },
+    {
+      "from": "58142",
+      "fromKind": "course",
+      "to": "58153",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "图形智能实践需要机器学习",
+      "evidence": "按培养计划课程结构，机器学习（第 3 学期）先于图形智能应用综合实践（第 6 学期）。"
+    },
+    {
+      "from": "58101",
+      "fromKind": "course",
+      "to": "58071",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.78,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "混合现实需要计算机图形学",
+      "evidence": "按培养计划课程结构，计算机图形学（第 3 学期）先于混合现实与智能交互（第 4 学期）。"
+    },
+    {
+      "from": "58112",
+      "fromKind": "course",
+      "to": "58146",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "嵌入式系统需要单片机基础",
+      "evidence": "按培养计划课程结构，单片机原理及接口技术（第 3 学期）先于嵌入式系统智能应用（第 4 学期）。"
+    },
+    {
+      "from": "58112",
+      "fromKind": "course",
+      "to": "58155",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "物联网技术需要单片机基础",
+      "evidence": "按培养计划课程结构，单片机原理及接口技术（第 3 学期）先于物联网技术（第 6 学期）。"
+    },
+    {
+      "from": "58056",
+      "fromKind": "course",
+      "to": "58147",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "嵌入式智能体实践需要操作系统",
+      "evidence": "按培养计划课程结构，操作系统（第 5 学期）先于嵌入式智能体综合实践（第 6 学期）。"
+    },
+    {
+      "from": "58146",
+      "fromKind": "course",
+      "to": "58147",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.82,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "嵌入式智能体实践需要嵌入式系统",
+      "evidence": "按培养计划课程结构，嵌入式系统智能应用（第 4 学期）先于嵌入式智能体综合实践（第 6 学期）。"
+    },
+    {
+      "from": "58156",
+      "fromKind": "course",
+      "to": "58006",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "数字图像处理需要信号基础",
+      "evidence": "按培养计划课程结构，信号与信息处理（第 2 学期）先于数字图像处理（第 3 学期）。"
+    },
+    {
+      "from": "58156",
+      "fromKind": "course",
+      "to": "58163",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.85,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "音视频信号处理需要信号基础",
+      "evidence": "按培养计划课程结构，信号与信息处理（第 2 学期）先于音视频信号处理（第 5 学期）。"
+    },
+    {
+      "from": "58163",
+      "fromKind": "course",
+      "to": "58140",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.8,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "多媒体实践需要音视频信号处理",
+      "evidence": "按培养计划课程结构，音视频信号处理（第 5 学期）先于多媒体处理综合实践（第 6 学期）。"
+    },
+    {
+      "from": "58144",
+      "fromKind": "course",
+      "to": "58158",
+      "toKind": "course",
+      "type": "PREREQ",
+      "confidence": 0.75,
+      "inferred": true,
+      "ai": true,
+      "basis": "plan-sequence",
+      "sourceIds": [
+        "zstu-plan"
+      ],
+      "reason": "移动应用开发需要面向对象基础",
+      "evidence": "按培养计划课程结构，面向对象程序设计（第 2 学期）先于移动应用开发（第 5 学期）。"
     }
   ],
   "validation": {
@@ -2127,7 +3062,7 @@
     "courseCount": 98,
     "requirementCount": 10,
     "nodeCount": 108,
-    "edgeCount": 108,
+    "edgeCount": 166,
     "semesters": {
       "1": 13,
       "2": 17,
@@ -2138,5 +3073,125 @@
       "7": 6,
       "8": 2
     }
+  },
+  "aiPrereq": {
+    "version": 1,
+    "generatedAt": "2026-12-19",
+    "method": "AI 联网检索公开课程大纲/培养方案先修要求，再与浙江理工大学 2024 智能科学与技术培养计划的课程号、课程名、开课学期对齐。运行时离线读取本文件，不调用外部模型；只保留与培养计划学期顺序一致的边（同名课程设计除外）。",
+    "sourceCount": 11,
+    "edgeCount": 58,
+    "sources": [
+      {
+        "id": "zstu-plan",
+        "kind": "plan",
+        "title": "浙江理工大学 2024 智能科学与技术培养计划（PDF 抽取）",
+        "url": "data/培养计划/2024智能科学与技术.pdf",
+        "retrievedAt": "2026-12-19",
+        "note": "课程号、课程名、学分、开课学期、模块；课程设计与其理论课同名。"
+      },
+      {
+        "id": "berkeley-cs61b",
+        "kind": "web",
+        "title": "UC Berkeley CS 61B — Course Info / Prerequisites",
+        "url": "https://sp24.datastructur.es/policies/",
+        "retrievedAt": "2026-12-19",
+        "quote": "This class assumes you have taken CS 61A, CS 88, or E7, or have equivalent background to a student who has taken one of these courses."
+      },
+      {
+        "id": "berkeley-cs61c",
+        "kind": "web",
+        "title": "UC Berkeley CS 61C — Policies / Prerequisites",
+        "url": "https://cs61c.org/fa26/policies/",
+        "retrievedAt": "2026-12-19",
+        "quote": "CS 61A and CS 61B (or equivalents) or experience with a C-based programming language (e.g. Java, C++)."
+      },
+      {
+        "id": "berkeley-cs162",
+        "kind": "web",
+        "title": "UC Berkeley CS 162 — Policies / Prerequisites",
+        "url": "https://cs162.org/policies/",
+        "retrievedAt": "2026-12-19",
+        "quote": "CS 61A, CS 61B, CS 61C, and CS 70, or equivalent courses. This means that you understand: Data structures ... The C programming language ... Basic knowledge of random variables and probability distributions as covered in CS 70."
+      },
+      {
+        "id": "berkeley-cs170",
+        "kind": "web",
+        "title": "UC Berkeley CS 170 — Policies / Prerequisites",
+        "url": "https://cs170.org/policies/",
+        "retrievedAt": "2026-12-19",
+        "quote": "The prerequisites for CS 170 are CS 61B and CS 70."
+      },
+      {
+        "id": "berkeley-cs186",
+        "kind": "web",
+        "title": "UC Berkeley CS 186 — Syllabus",
+        "url": "https://cs186berkeley.net/syllabus/",
+        "retrievedAt": "2026-12-19",
+        "quote": "We will expect students to have taken CS 61A, CS 61B, and CS 61C. CS61A/B will be enforced as a prerequisite."
+      },
+      {
+        "id": "berkeley-cs189",
+        "kind": "web",
+        "title": "UC Berkeley CS 189/289A — Prerequisites",
+        "url": "https://people.eecs.berkeley.edu/~jrs/189/",
+        "retrievedAt": "2026-12-19",
+        "quote": "Math 54, Math 110, or EE 16A+16B (or another linear algebra course); CS 70, EECS 126, or Stat 134 (or another probability course); Math 53 (or another vector calculus course); enough programming experience ... with some attention to data structures."
+      },
+      {
+        "id": "berkeley-cs285",
+        "kind": "web",
+        "title": "UC Berkeley CS 285 — Syllabus / Prerequisites",
+        "url": "https://rail.eecs.berkeley.edu/deeprlcourse/syllabus/",
+        "retrievedAt": "2026-12-19",
+        "quote": "CS189 or equivalent is a prerequisite for the course."
+      },
+      {
+        "id": "mit-6s081",
+        "kind": "web",
+        "title": "MIT 6.S081 — General Information",
+        "url": "https://pdos.csail.mit.edu/6.S081/2021/general.html",
+        "retrievedAt": "2026-12-19",
+        "quote": "It is intended for undergraduates who enjoyed 6.004 and want to learn about design and implementation of operating systems ... Textbooks: xv6 ... The C programming language (second edition)."
+      },
+      {
+        "id": "ossu",
+        "kind": "web",
+        "title": "OSSU Computer Science — Curriculum / Prerequisites",
+        "url": "https://github.com/ossu/computer-science",
+        "retrievedAt": "2026-12-19",
+        "quote": "Discrete math (Math for CS) is a prerequisite and closely related to the study of algorithms and data structures. ... Databases ... core programming ... Machine Learning ... Basic coding ... Computer Graphics ... C++ or Java, Basic Linear Algebra ... Introduction to Numerical Methods ... Linear Algebra."
+      },
+      {
+        "id": "teachyourselfcs",
+        "kind": "web",
+        "title": "Teach Yourself Computer Science — subject order",
+        "url": "https://teachyourselfcs.com/",
+        "retrievedAt": "2026-12-19",
+        "quote": "Study all nine subjects below, in roughly the presented order ... Programming, Computer Architecture, Algorithms and Data Structures, ... Operating Systems, Computer Networking, Databases ..."
+      }
+    ],
+    "skipped": [
+      {
+        "from": "62521",
+        "fromName": "计算机组成原理",
+        "to": "58056",
+        "toName": "操作系统",
+        "sourceIds": [
+          "berkeley-cs162",
+          "teachyourselfcs"
+        ],
+        "reason": "公开课程资料普遍把计算机组成/体系结构放在操作系统之前（CS 162 先修包含 CS 61C；Teach Yourself CS 也把 Computer Architecture 排在 Operating Systems 之前），但本校培养计划把操作系统排在第 5 学期、计算机组成原理排在第 6 学期。按“结合培养计划”的原则不添加这条反向边，也不把计划顺序改掉。"
+      },
+      {
+        "from": "63522",
+        "fromName": "高等数学A1",
+        "to": "62611",
+        "toName": "离散数学B",
+        "sourceIds": [
+          "ossu"
+        ],
+        "reason": "OSSU 提到微积分为离散数学做准备，但本校计划把高等数学 A1 与离散数学 B 都排在第 1 学期；本知识库除“同名课程设计”外只收录跨学期边，避免同修课程互相阻塞。"
+      }
+    ]
   }
 }

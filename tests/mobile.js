@@ -151,6 +151,37 @@ async function main() {
     ok(`${id} 未超出左边界`, !r.overflowLeft, `left=${r.left}`);
     ok(`${id} 尺寸可点（≥12px）`, !r.tooSmall, `${r.w}×${r.h}`);
   }
+
+  // ── 校园通知按钮：现在与天气胶囊同属灵动岛区（手机端在天气下边）──
+  console.log('\n[1.5] 校园通知按钮位置与外观（手机端必须在天气下边）');
+  const posM = JSON.parse((await page.evaluate(`JSON.stringify((() => {
+    const w = document.getElementById('islandBtn').getBoundingClientRect();
+    const n = document.getElementById('noticeToggle').getBoundingClientRect();
+    const cs = getComputedStyle(document.getElementById('noticeToggle'));
+    const cw = getComputedStyle(document.getElementById('islandBtn'));
+    return {
+      weather: { l: Math.round(w.left), r: Math.round(w.right), t: Math.round(w.top), b: Math.round(w.bottom), h: Math.round(w.height) },
+      notice: { l: Math.round(n.left), r: Math.round(n.right), t: Math.round(n.top), b: Math.round(n.bottom), h: Math.round(n.height) },
+      vw: innerWidth,
+      noticeVisible: n.width > 0 && n.height > 0,
+      sameStyle: cs.backgroundColor === cw.backgroundColor && cs.color === cw.color &&
+                 cs.borderTopLeftRadius === cw.borderTopLeftRadius && cs.fontSize === cw.fontSize &&
+                 cs.padding === cw.padding
+    };
+  })())`)).value);
+  ok('通知按钮存在且可见', posM.noticeVisible, JSON.stringify(posM.notice));
+  ok('★ 手机端：通知在天气下边', posM.notice.t >= posM.weather.b - 1,
+    `weather.b=${posM.weather.b} notice.t=${posM.notice.t}`);
+  ok('通知按钮宽度不出视口', posM.notice.r <= posM.vw, `r=${posM.notice.r} vw=${posM.vw}`);
+  ok('通知按钮与天气按钮同宽（同列对齐）', Math.abs(posM.notice.l - posM.weather.l) <= 2 && Math.abs(posM.notice.r - posM.weather.r) <= 2,
+    `w=${posM.weather.l}-${posM.weather.r} n=${posM.notice.l}-${posM.notice.r}`);
+  ok('通知按钮与天气按钮同高', posM.notice.h === posM.weather.h, `${posM.notice.h} vs ${posM.weather.h}`);
+  ok('通知按钮样式与天气一致（底色/字色/圆角/字号/内边距）', posM.sameStyle);
+  ok('通知按钮不再是顶栏操作区里的普通按钮（不在 .top-actions 内）',
+    (await page.evaluate("!document.querySelector('.top-actions #noticeToggle')")).value);
+  ok('通知按钮在灵动岛容器内',
+    (await page.evaluate("!!document.querySelector('.island-bar #noticeToggle')")).value);
+
   // 「＋」按钮必须真的看得见文字
   const plus = JSON.parse((await page.evaluate(`JSON.stringify(measure('zoomIn'))`)).value);
   ok('缩放「＋」有可见尺寸', plus.w >= 20 && plus.h >= 20, `${plus.w}×${plus.h}`);

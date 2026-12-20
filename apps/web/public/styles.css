@@ -94,6 +94,18 @@ html, body {
   position: relative;
 }
 
+/* 天气胶囊 + 校园通知胶囊 的并排容器。
+   桌面：两者同一行，通知在天气右边（默认 row）。
+   窄屏：改成 column，通知落到天气下边（见移动端媒体查询）。 */
+.island-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .island {
   display: inline-flex;
   align-items: center;
@@ -1521,6 +1533,101 @@ body.canvas-dragging { user-select: none; -webkit-user-select: none; }
 .auth-user-row .spacer { flex: 1 1 auto; }
 .auth-user-row .btn.sm { padding: 3px 8px; font-size: 12px; }
 
+/* ---------- 校园通知（学校官网：通知公告 / 重要活动） ----------
+   与 plan-panel 同一套外观：右侧滑入、白底圆角、同一阴影变量。 */
+.notice-panel {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  bottom: 16px;
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  z-index: 45;
+  animation: slideUp .18s ease;
+}
+.notice-panel h3 { margin: 0 0 4px; font-size: 15px; padding-right: 24px; }
+.notice-close {
+  position: absolute; top: 10px; right: 12px;
+  border: none; background: none; font-size: 20px;
+  color: var(--muted); cursor: pointer; line-height: 1;
+}
+.notice-close:hover { color: var(--text); }
+.notice-src { margin: 0 0 12px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.notice-src a { color: var(--primary); }
+
+/* 栏目页签 */
+.notice-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+.notice-tab {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.notice-tab:hover { border-color: var(--primary); color: var(--primary); }
+.notice-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* 条目列表 */
+.notice-body { display: flex; flex-direction: column; gap: 2px; }
+.notice-item {
+  display: block;
+  padding: 9px 2px;
+  border-bottom: 1px dashed #EEF2F7;
+  color: var(--text);
+  text-decoration: none;
+}
+.notice-item:hover .ni-title { color: var(--primary); }
+.notice-item .ni-title {
+  font-size: 13px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.notice-item .ni-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.notice-item .ni-date { font-variant-numeric: tabular-nums; color: #475569; }
+.notice-item .ni-sum {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.notice-item .ni-new {
+  font-size: 10px;
+  background: #DCFCE7;
+  color: #166534;
+  border-radius: 999px;
+  padding: 1px 6px;
+  flex: 0 0 auto;
+}
+.notice-empty { font-size: 12px; color: var(--muted); padding: 14px 2px; line-height: 1.7; }
+.notice-err { font-size: 12px; color: #B45309; line-height: 1.6; padding: 6px 0; }
+.notice-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.notice-more { font-size: 12px; color: var(--primary); text-decoration: none; margin-left: auto; }
+.notice-more:hover { text-decoration: underline; }
+
 /* ---------- 移动端 ---------- */
 @media (max-width: 768px) {
   .summary { gap: 12px; padding: 10px 12px; }
@@ -1567,8 +1674,15 @@ body.canvas-dragging { user-select: none; -webkit-user-select: none; }
   /* 账号按钮排在最后并给足宽度，避免被压成"…" */
   .user-btn { order: 9; max-width: none; flex: 0 0 auto; }
 
-  /* 灵动岛独占一行 */
+  /* 灵动岛独占一行；窄屏下天气与校园通知改为上下排列
+     （桌面是同一行：天气左、通知右）。 */
   .island-wrap { order: 3; flex: 1 1 100%; justify-content: stretch; }
+  .island-bar {
+    flex-direction: column;   /* ★ 手机端：通知落在天气下边 */
+    align-items: stretch;
+    width: 100%;
+    gap: 6px;
+  }
   .island { width: 100%; justify-content: center; }
   .island-panel { width: calc(100vw - 16px); }
   /* 窄屏把日历与备忘改为上下排列，否则两栏会被挤扁 */
@@ -1595,6 +1709,9 @@ body.canvas-dragging { user-select: none; -webkit-user-select: none; }
   /* 面积小的屏进一步压缩内边距 */
   .module-bars { gap: 8px; }
   .mod-bar { min-width: calc(50% - 8px); }
+
+  /* 校园通知：手机占满宽度 */
+  .notice-panel { width: calc(100vw - 24px); right: 12px; top: 8px; bottom: 8px; }
 }
 
 /* 更窄的屏（小屏手机竖握）：学分栏每行放两块 */

@@ -67,6 +67,15 @@
       // 是否在图谱上标出推荐（金色光环 + 跨学期路线 + 解锁连线）；图例里可切换
       showOnGraph: true,
     },
+
+    // 校园通知：学校官网的通知公告 / 重要活动（公开信息，与账户无关）
+    notices: {
+      open: false,
+      loading: false,
+      data: null,        // /api/notices 的响应
+      activeKey: null,   // 当前选中的栏目（notice / activity / news）
+      error: null,
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -625,6 +634,9 @@
 
       // 学分栏折叠（手机上默认折叠，把首屏让给图谱）
       initSummaryCollapse();
+
+      // 校园通知：只绑按钮，不主动拉官网数据（点开才拉，避免首屏多打一次官网）
+      initNotices();
 
       // 选修规则与图谱并行加载：规则只影响同心圆与选课校验，
       // 单独失败也不该阻断图谱显示。
@@ -3351,6 +3363,207 @@
 
   function truncate(s, n) {
     return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+
+  // ---------- 校园通知（学校官网：通知公告 / 重要活动） ----------
+  // 数据来自官网公开页面，由服务端 /api/notices 抓取并缓存。
+  // 与账户无关：未登录也能看（属公开信息）。
+  // 官网不可达时由服务端降级返回，这里只负责把"读不到"如实显示出来。
+
+  /** 拉取通知（可选 force 绕过服务端缓存） */
+  async function loadNotices(force) {
+    state.notices.loading = true;
+    if (force) state.notices.error = null;
+    renderNotices();
+    try {
+      const data = await api('/api/notices' + (force ? '?force=1' : ''));
+      state.notices.data = data;
+      state.notices.error = null;
+      // 默认选中第一个有内容的栏目
+      if (!state.notices.activeKey) {
+        const first = (data.sections || []).find((s) => s.items && s.items.length);
+        state.notices.activeKey = first ? first.key : (data.sections || [])[0] && data.sections[0].key;
+      }
+    } catch (err) {
+      state.notices.error = err.message || String(err);
+      state.notices.data = state.notices.data || null;
+    } finally {
+      state.notices.loading = false;
+      renderNotices();
+    }
+  }
+
+  /** 打开/关闭通知侧栏。首次打开才去拉数据（避免无谓请求）。 */
+  function toggleNoticePanel(force) {
+    const next = force === undefined ? !state.notices.open : !!force;
+    state.notices.open = next;
+    const panel = $('noticePanel');
+    if (panel) panel.hidden = !next;
+    const btn = $('noticeToggle');
+    if (btn) {
+      // 与天气胶囊一致：打开时用 .open 变主色（.island.open 的样式），
+      // 同时保留 .active 供旧测试/语义使用。
+      btn.classList.toggle('open', next);
+      btn.classList.toggle('active', next);
+      btn.setAttribute('aria-expanded', String(next));
+    }
+    if (next && !state.notices.data && !state.notices.loading) loadNotices(false);
+    else if (next) renderNotices();
+  }
+
+  /** 当前选中栏目 */
+  function activeNoticeSection() {
+    const d = state.notices.data;
+    if (!d || !Array.isArray(d.sections)) return null;
+    return d.sections.find((s) => s.key === state.notices.activeKey) || d.sections[0] || null;
+  }
+
+  /** 渲染：页签 + 条目列表 + 底部 */
+  function renderNotices() {
+    if (!state.notices.open) return;
+    const d = state.notices.data;
+
+    // 更新时间
+    const upd = $('noticeUpdated');
+    if (upd) {
+      upd.textContent = d && d.fetchedAt
+        ? '更新于 ' + new Date(d.fetchedAt).toLocaleString('zh-CN', { hour12: false })
+        : '';
+    }
+
+    // 栏目标签
+    const tabs = $('noticeTabs');
+    if (tabs) {
+      tabs.innerHTML = '';
+      for (const s of (d && d.sections) || []) {
+        const b = document.createElement('button');
+        b.className = 'notice-tab' + (s.key === state.notices.activeKey ? ' active' : '');
+        b.type = 'button';
+        b.textContent = `${s.label}${s.count ? ` (${s.count})` : ''}`;
+        b.addEventListener('click', () => {
+          state.notices.activeKey = s.key;
+          renderNotices();
+        });
+        tabs.appendChild(b);
+      }
+    }
+
+    const body = $('noticeBody');
+    if (!body) return;
+
+    if (state.notices.loading && !d) {
+      body.innerHTML = '<div class="notice-empty">正在读取学校官网…</div>';
+      return;
+    }
+    if (state.notices.error && !d) {
+      body.innerHTML = `<div class="notice-err">暂时读不到学校官网：${esc(state.notices.error)}<br>不影响其它功能；稍后可点「刷新」重试。</div>`;
+      return;
+    }
+    if (!d) {
+      body.innerHTML = '<div class="notice-empty">点「刷新」读取学校官网的通知。</div>';
+      return;
+    }
+
+    const sec = activeNoticeSection();
+    body.innerHTML = '';
+
+    // 部分失败要显式说明（不能假装"没有通知"）
+    if (d.degraded) {
+      const warn = document.createElement('div');
+      warn.className = 'notice-err';
+      warn.textContent = (d.errors && d.errors.length ? d.errors.join('；') : '部分栏目暂时读不到') +
+        '。下面显示的是能取到的内容。';
+      body.appendChild(warn);
+    }
+
+    if (!sec) {
+      body.innerHTML += '<div class="notice-empty">没有可显示的栏目。</div>';
+      return;
+    }
+    if (sec.error) {
+      const err = document.createElement('div');
+      err.className = 'notice-err';
+      err.textContent = `「${sec.label}」暂时读不到：${sec.error}`;
+      body.appendChild(err);
+    }
+    if (sec.warning) {
+      const warn = document.createElement('div');
+      warn.className = 'notice-err';
+      warn.textContent = sec.warning;
+      body.appendChild(warn);
+    }
+    if (!sec.items || !sec.items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'notice-empty';
+      empty.textContent = sec.error ? '' : '该栏目暂时没有条目。';
+      body.appendChild(empty);
+      return;
+    }
+
+    for (const it of sec.items) {
+      const a = document.createElement('a');
+      a.className = 'notice-item';
+      a.href = it.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+
+      const title = document.createElement('div');
+      title.className = 'ni-title';
+      title.textContent = it.title;
+      a.appendChild(title);
+
+      const meta = document.createElement('div');
+      meta.className = 'ni-meta';
+      const dt = document.createElement('span');
+      dt.className = 'ni-date';
+      dt.textContent = it.date || '日期未知';
+      meta.appendChild(dt);
+      // 近 7 天的条目标 «新»，帮用户快速看到新东西
+      if (it.date) {
+        const days = (Date.now() - new Date(it.date + 'T00:00:00').getTime()) / 86400000;
+        if (days >= 0 && days <= 7) {
+          const nb = document.createElement('span');
+          nb.className = 'ni-new';
+          nb.textContent = '新';
+          meta.appendChild(nb);
+        }
+      }
+      a.appendChild(meta);
+
+      if (it.summary) {
+        const sum = document.createElement('div');
+        sum.className = 'ni-sum';
+        sum.textContent = it.summary;
+        a.appendChild(sum);
+      }
+      body.appendChild(a);
+    }
+
+    // 官网"查看更多"链接随栏目变化
+    const more = $('noticeMore');
+    if (more) {
+      more.href = sec.url || 'https://www.zstu.edu.cn/';
+      more.textContent = `到「${sec.label}」栏目看更多 ›`;
+    }
+  }
+
+  /** 绑定通知面板的交互 */
+  function initNotices() {
+    const btn = $('noticeToggle');
+    if (btn) btn.addEventListener('click', () => toggleNoticePanel());
+    const close = $('noticeClose');
+    if (close) close.addEventListener('click', () => toggleNoticePanel(false));
+    const refresh = $('noticeRefresh');
+    if (refresh) {
+      refresh.addEventListener('click', async () => {
+        refresh.disabled = true;
+        try { await loadNotices(true); } finally { refresh.disabled = false; }
+      });
+    }
+    // Esc 关闭（与其它面板一致）
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && state.notices.open) toggleNoticePanel(false);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', init);

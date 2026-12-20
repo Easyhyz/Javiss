@@ -17,11 +17,22 @@
 
     <!-- 灵动岛：折叠时是天气胶囊，展开后浮出日历 + 备忘 -->
     <div class="island-wrap" id="islandWrap">
-      <button class="island" id="islandBtn" aria-expanded="false" aria-controls="islandPanel">
-        <span class="island-dot" id="islandDot">☁️</span>
-        <span class="island-text" id="islandText">天气加载中…</span>
-        <span class="island-chevron" id="islandChevron">▾</span>
-      </button>
+      <div class="island-bar">
+        <button class="island" id="islandBtn" aria-expanded="false" aria-controls="islandPanel">
+          <span class="island-dot" id="islandDot">☁️</span>
+          <span class="island-text" id="islandText">天气加载中…</span>
+          <span class="island-chevron" id="islandChevron">▾</span>
+        </button>
+        <!-- 校园通知：与天气胶囊同款的胶囊按钮。
+             桌面与天气同一行、排在它右边；窄屏时排在天气下边（见 styles.css）。 -->
+        <button class="island notice-pill" id="noticeToggle" type="button"
+                aria-expanded="false" aria-controls="noticePanel"
+                title="校园通知：官网的通知公告与重要活动">
+          <span class="island-dot" aria-hidden="true">📢</span>
+          <span class="island-text">校园通知</span>
+          <span class="island-chevron" aria-hidden="true">▾</span>
+        </button>
+      </div>
 
       <div class="island-panel" id="islandPanel" hidden>
         <!-- ① 天气区 -->
@@ -323,6 +334,22 @@
       </div>
       <div class="picked-list" id="pickedList"></div>
       <button class="btn sm" id="planClear">清空已选</button>
+    </div>
+  </aside>
+
+  <!-- 学校官网 · 通知公告 / 重要活动（数据来自官网公开页面） -->
+  <aside class="notice-panel" id="noticePanel" hidden>
+    <button class="notice-close" id="noticeClose" aria-label="关闭">×</button>
+    <h3>校园通知</h3>
+    <p class="notice-src" id="noticeSrc">
+      来自浙江理工大学官网公开页面 · <span id="noticeUpdated">—</span>
+    </p>
+    <!-- 栏目页签：通知公告 / 重要活动 / 理工要闻 -->
+    <div class="notice-tabs" id="noticeTabs"></div>
+    <div class="notice-body" id="noticeBody"></div>
+    <div class="notice-foot">
+      <button class="btn sm" id="noticeRefresh">刷新</button>
+      <a class="notice-more" id="noticeMore" target="_blank" rel="noopener">到官网查看更多 ›</a>
     </div>
   </aside>
 </div>

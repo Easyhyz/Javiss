@@ -837,12 +837,14 @@
       $('gpaValue').dataset.numValue = '';
     }
 
-    // 进度环：周长 2πr = 2π*52 ≈ 326.7
-    const C = 2 * Math.PI * 52;
-    const ring = $('ringFg');
-    ring.style.strokeDasharray = C;
-    ring.style.strokeDashoffset = C * (1 - Math.min(1, g.percent / 100));
-    ring.style.stroke = g.percent >= 80 ? '#22d3a8' : g.percent >= 50 ? '#3d9bdd' : '#fbbf24';
+    // 完成度液面球：去掉圆环后仍保留液面，水位按完成度在球内升降。
+    // 0% 时水面连同波峰沉到球底以下（看不见），100% 时升到球顶。
+    // 水波本身由 CSS 循环，这里只写水位；减少动态效果时 transition 会被压成瞬时。
+    const level = $('liquidLevel');
+    if (level) {
+      const pct = Math.max(0, Math.min(100, g.percent));
+      level.style.transform = `translateY(${(120 - pct * 1.085).toFixed(2)}px)`;
+    }
 
     // 模块进度条（必修口径）
     const wrap = $('moduleBars');
@@ -1317,6 +1319,12 @@
         transform: `translate(${n.x},${n.y})`,
       });
       grp.dataset.state = st;
+      // 成绩 ≥ 90 的课程：额外加一圈金色流光 + 星点闪烁（仅装饰，不改变状态语义色）
+      const scoreGold = n.kind === 'course' && rec && typeof rec.score === 'number' && rec.score >= 90;
+      if (scoreGold) {
+        grp.classList.add('score-gold');
+        grp.dataset.score = String(rec.score);
+      }
       // #22：被推荐的课程在图谱上要有明显标记（金色光环 + 光晕；不再有序号徽标）
       const recInfo = recSet.has(String(n.id)) ? recommendationFor(n.id) : null;
       if (recInfo) {
@@ -1390,6 +1398,28 @@
             class: 'node-circle',
           })
         );
+        // 90 分以上：金色流光外环 + 星点，作为"优秀"的额外视觉奖励。
+        // 动画只加在子元素上（.gold-ring / .gold-spark），绝不加在 .node-group 上，
+        // 否则会覆盖 SVG 的 translate 坐标导致节点跳回原点。
+        if (scoreGold) {
+          grp.appendChild(
+            svgEl('circle', {
+              r: (n.r || 8) + 5.5,
+              class: 'gold-ring',
+              fill: 'none',
+            })
+          );
+          // 星点的位置放在外层 <g> 的 transform 上，内层 <path> 只做 CSS 缩放动画 ——
+          // 否则 CSS transform 会覆盖 SVG 的 transform 属性，星点会跳到节点中心。
+          const sparkPos = svgEl('g', {
+            transform: `translate(${(n.r || 8) + 6}, ${-((n.r || 8) + 6)})`,
+          });
+          sparkPos.appendChild(svgEl('path', {
+            class: 'gold-spark',
+            d: 'M 0 -4.2 L 1.1 -1.1 L 4.2 0 L 1.1 1.1 L 0 4.2 L -1.1 1.1 L -4.2 0 L -1.1 -1.1 Z',
+          }));
+          grp.appendChild(sparkPos);
+        }
         // #22：推荐课外面套一圈金色光环（虚线），一眼能认出"这是推荐的"。
         // 可选修课（同心圆）已经有分类环了，再叠一圈金环会读不出来 ——
         // 这类课靠金色光晕 + 学期路线标记，不额外加环。

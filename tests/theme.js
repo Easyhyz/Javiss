@@ -69,7 +69,8 @@ console.log('\n[A2] 白色只保留在该保留的地方');
 ok('顶栏是深蓝渐变（不是白底）', /\.topbar\s*\{[\s\S]*?background:\s*linear-gradient/.test(CSS));
 ok('画布是深蓝渐变（不是白底）', /\.canvas-wrap\s*\{[\s\S]*?linear-gradient/.test(CSS));
 ok('进度栏是深蓝渐变', /\.summary\s*\{[\s\S]*?linear-gradient/.test(CSS));
-ok('图例不再是纯白底', !/\.legend\s*\{[\s\S]*?background:\s*#fff/.test(CSS));
+// 只检查 .legend 规则块本身（原来用 [\s\S]*? 会跨规则匹配到后面 .notice-tab 的白底，误报）
+ok('图例不再是纯白底', !/\.legend\s*\{[^}]*background:\s*#fff/.test(CSS));
 ok('登录面板是深蓝渐变', /\.auth-box\s*\{[\s\S]*?linear-gradient/.test(CSS));
 // 允许的白色：主色按钮文字 / 选中日期 / 图标
 const whiteCount = (CSS.match(/#fff\b|#ffffff\b/gi) || []).length;
@@ -80,8 +81,14 @@ const lightSurfaces = (CSS.match(/background:\s*#(F8FAFC|F1F5F9|FFFFFF|E2E8F0)/g
 eq('没有浅色面板底残留（#F8FAFC/#F1F5F9/#FFFFFF/#E2E8F0）', lightSurfaces, 0);
 
 console.log('\n[A3] 动态效果：完成度等');
-ok('完成度环有呼吸光晕动画', /ringBreathe/.test(CSS) && /\.ring-wrap::after[\s\S]*?animation:\s*ringBreathe/.test(CSS));
-ok('完成度环的描边有过渡动画', /\.ring-fg\s*\{[\s\S]*?transition:\s*stroke-dashoffset/.test(CSS));
+ok('完成度改为液面球（HTML）', /class="summary-percent liquid-ball"/.test(HTML) && /id="summaryPercent"/.test(HTML));
+ok('完成度环已移除但液面保留', !/ring-wrap/.test(HTML) && !/ringFg/.test(HTML) && /class="liquid-svg"/.test(HTML) && /id="liquidLevel"/.test(HTML));
+ok('液面水位随完成度写 transform（JS）',
+  /const level = \$\('liquidLevel'\)/.test(APP) && /level\.style\.transform\s*=\s*`translateY\(/.test(APP));
+ok('水波有循环动画', /@keyframes liquidWave/.test(CSS) && /\.liquid-wave-a[\s\S]*?animation:\s*liquidWave/.test(CSS));
+ok('90 分以上课程有金色流光环（CSS）', /\.gold-ring\s*\{[\s\S]*?stroke:\s*#fbbf24/.test(CSS) && /@keyframes goldRingSpin/.test(CSS));
+ok('90 分以上课程有星点闪烁（CSS）', /\.gold-spark\s*\{[\s\S]*?animation:\s*goldSpark/.test(CSS));
+ok('90 分以上课程由 JS 打标', /score-gold/.test(APP) && /rec\.score >= 90/.test(APP));
 ok('进度条有流光动画', /barShimmer/.test(CSS) && /\.bar-fill::after[\s\S]*?barShimmer/.test(CSS));
 ok('进度条有入场生长动画', /barGrow/.test(CSS) && /\.bar-fill\.grow/.test(CSS));
 ok('数字有弹跳动画', /numBump/.test(CSS) && /\.num\.bump/.test(CSS));
@@ -210,11 +217,33 @@ ok('主色按钮白字对比度 ≥ 4.5:1', contrast('#ffffff', '#0558a5') >= 4.
       });
       var ring = document.getElementById('ringFg');
       var cs = ring ? getComputedStyle(ring) : null;
+      var level = document.getElementById('liquidLevel');
+      var lcs = level ? getComputedStyle(level) : null;
+      var gold = document.querySelectorAll('.score-gold').length;
       return {
         animationCount: running.length,
         hasRing: !!document.querySelector('.ring-wrap'),
-        ringDashoffset: cs ? cs.strokeDashoffset : null,
-        ringTransition: cs ? cs.transition : null,
+        hasPercent: !!document.querySelector('.summary-percent'),
+        liquid: !!level,
+        liquidTransform: lcs ? lcs.transform : null,
+        liquidWaves: document.querySelectorAll('.liquid-wave').length,
+        liquidWaveAnims: (function(){
+          var n = 0;
+          document.getAnimations().forEach(function(a){
+            if (a.animationName === 'liquidWave') n++;
+          });
+          return n;
+        })(),
+        goldCount: gold,
+        goldRing: document.querySelectorAll('.gold-ring').length,
+        goldSpark: document.querySelectorAll('.gold-spark').length,
+        goldAnims: (function(){
+          var n = 0;
+          document.getAnimations().forEach(function(a){
+            if (a.animationName === 'goldRingSpin' || a.animationName === 'goldSpark') n++;
+          });
+          return n;
+        })(),
         bars: document.querySelectorAll('.bar-fill').length,
         growBars: document.querySelectorAll('.bar-fill.grow').length,
         shimmer: !!document.querySelector('.bar-fill'),
@@ -227,12 +256,18 @@ ok('主色按钮白字对比度 ≥ 4.5:1', contrast('#ffffff', '#0558a5') >= 4.
     })())`)).value);
 
     ok('页面有正在运行的 CSS 动画', anim.animationCount > 0, `count=${anim.animationCount}`);
-    ok('完成度环存在', anim.hasRing);
-    // stroke-dashoffset 计算值是带单位字符串（"91.48px"），要按数值比
-    ok('完成度环的 dashoffset 已生效（不是空环）',
-      anim.ringDashoffset !== null && parseFloat(anim.ringDashoffset) < 327,
-      anim.ringDashoffset);
-    ok('完成度环有过渡属性', /stroke-dashoffset/.test(anim.ringTransition || ''), anim.ringTransition);
+    ok('完成度环已去掉', anim.hasRing === false);
+    ok('完成度改为液面球', anim.hasPercent === true);
+    ok('液面仍在', anim.liquid === true);
+    ok('液面水位已按完成度定位（不是停在 0）',
+      anim.liquidTransform && anim.liquidTransform !== 'none' && /matrix/.test(anim.liquidTransform),
+      anim.liquidTransform);
+    ok('液面有两条水波', anim.liquidWaves === 2, `waves=${anim.liquidWaves}`);
+    ok('水波在循环流动', anim.liquidWaveAnims >= 2, `liquidWave=${anim.liquidWaveAnims}`);
+    ok('90 分以上的课程已打标', anim.goldCount > 0, `gold=${anim.goldCount}`);
+    ok('90 分以上的课程有金色光环', anim.goldRing === anim.goldCount, `ring=${anim.goldRing}/${anim.goldCount}`);
+    ok('90 分以上的课程有星点', anim.goldSpark === anim.goldCount, `spark=${anim.goldSpark}/${anim.goldCount}`);
+    ok('金色特效在运行', anim.goldAnims > 0, `goldAnims=${anim.goldAnims}`);
     // 模块进度条都带生长动画；「课程组要求」那条是 0% 占位条，不参与生长
     ok('模块进度条带生长动画类', anim.growBars > 0 && anim.growBars >= anim.bars - 1,
       `grow=${anim.growBars} / bars=${anim.bars}`);

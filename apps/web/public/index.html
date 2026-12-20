@@ -216,12 +216,27 @@
 
     <div class="summary-body" id="summaryBody">
     <div class="summary-main">
-      <div class="ring-wrap">
-        <svg viewBox="0 0 120 120" class="ring">
-          <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
-          <circle cx="60" cy="60" r="52" class="ring-fg" id="ringFg"></circle>
+      <!-- 完成度：去掉圆环，只保留液面球（水位按完成度升降 + 两条水波错速流动） -->
+      <div class="summary-percent liquid-ball" id="summaryLiquid">
+        <svg viewBox="0 0 120 120" class="liquid-svg" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="liquidClip"><circle cx="60" cy="60" r="56"></circle></clipPath>
+            <linearGradient id="liquidGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#5cc0f0" stop-opacity=".92"></stop>
+              <stop offset="1" stop-color="#3cc08a" stop-opacity=".92"></stop>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="56" class="liquid-bg"></circle>
+          <g clip-path="url(#liquidClip)">
+            <g class="liquid-level" id="liquidLevel">
+              <path class="liquid-wave liquid-wave-a"
+                    d="M -120 0 Q -105 -8 -90 0 T -60 0 T -30 0 T 0 0 T 30 0 T 60 0 T 90 0 T 120 0 T 150 0 T 180 0 T 210 0 T 240 0 L 240 220 L -120 220 Z"></path>
+              <path class="liquid-wave liquid-wave-b"
+                    d="M -120 0 Q -105 -6 -90 0 T -60 0 T -30 0 T 0 0 T 30 0 T 60 0 T 90 0 T 120 0 T 150 0 T 180 0 T 210 0 T 240 0 L 240 220 L -120 220 Z"></path>
+            </g>
+          </g>
         </svg>
-        <div class="ring-label">
+        <div class="liquid-label">
           <strong id="summaryPercent">--</strong>
           <span>完成度</span>
         </div>
@@ -255,10 +270,18 @@
 
   <!-- 图谱画布 -->
   <main class="canvas-wrap">
+    <!-- 浙江理工大学校徽水印：垫在图谱下方，只做背景装饰 -->
+    <div class="zstu-mark" id="zstuMark" aria-hidden="true">
+      <img src="/assets/zstu-emblem-mark.png" alt="">
+    </div>
     <div class="canvas-scroll" id="canvasScroll">
       <svg id="graph" xmlns="http://www.w3.org/2000/svg"></svg>
     </div>
     <div class="tooltip" id="tooltip"></div>
+    <!-- 吉祥物「思思」：纯装饰，不拦截鼠标事件 -->
+    <div class="sisi" id="sisi" aria-hidden="true" title="浙江理工大学吉祥物·思思">
+      <img src="/assets/sisi.png" alt="">
+    </div>
     <div class="loading" id="loading">加载中…</div>
   </main>
 
